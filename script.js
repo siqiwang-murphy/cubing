@@ -920,9 +920,13 @@
         const wholeCubeRotation = move.layers.length === 3;
         return state.filter(cubie => {
             const coordinate = move.axis === "x" ? cubie.x : move.axis === "y" ? cubie.y : cubie.z;
-            // Slice, wide, and whole-cube turns carry centers with their layers.
+            const isCenter = Object.keys(cubie.stickers).length === 1;
+            const isTurnedFaceCenter = isCenter && move.face && cubie.stickers[move.face];
+            // A regular face turn keeps the five other centers fixed, but the
+            // turned face's center still belongs to the animated layer. Wide,
+            // slice, and whole-cube turns carry every center in their layers.
             return move.layers.includes(coordinate) &&
-                (wholeCubeRotation || move.movesCenters || Object.keys(cubie.stickers).length > 1);
+                (wholeCubeRotation || move.movesCenters || !isCenter || isTurnedFaceCenter);
         });
     }
 
