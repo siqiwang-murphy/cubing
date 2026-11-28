@@ -108,40 +108,24 @@
                     <p class="tutorial-highlight-note" id="tutorial-highlight-note" role="status" aria-live="polite" hidden></p>
                     <section class="corner-practice" id="corner-practice" aria-labelledby="corner-practice-title" hidden>
                         <div class="corner-practice-copy">
-                            <p class="lesson-kicker">Separate 3D practice cube</p>
-                            <h3 id="corner-practice-title">Insert one white corner</h3>
+                            <p class="lesson-kicker">White-corner orientation</p>
+                            <h3 id="corner-practice-title">Choose the matching alg</h3>
                             <p id="corner-practice-description"></p>
-                            <p class="corner-orientation-note">Keep the white cross on the bottom, with each edge color matched to its side center. Turn the top layer until the corner’s two non-white colors match the two centers beside its slot. If the slot is at the back, rotate the whole cube to bring it to the front before inserting. Use Righty for a right-side insertion or Lefty for a left-side insertion.</p>
-                            <div class="tutorial-demo-algorithm"><span>Righty</span><code>R U R′ U′</code></div>
-                            <div class="tutorial-demo-algorithm"><span>Lefty</span><code>L′ U′ L U</code></div>
-                            <div class="tutorial-demo-algorithm"><span>Moves for this case</span><code id="corner-practice-moves"></code></div>
-                            <p class="corner-practice-interaction-hint">The guide cube previews this insertion automatically. Replay it or use the face buttons to practice; reset returns to the starting corner case.</p>
-                            <div class="corner-practice-actions">
-                                <button class="button secondary corner-practice-play" id="corner-practice-play" type="button">▶ Play on guide cube</button>
-                                <button class="button secondary" id="corner-practice-reset" type="button">↻ Reset guide cube</button>
+                            <p class="corner-orientation-note">Keep white on the bottom. Match the two side colors to their centers, rotate the cube so the slot is at the front, then place the corner above it.</p>
+                            <div class="corner-algorithm-grid" role="list" aria-label="White corner algorithms">
+                                <article class="corner-algorithm-card right-alg" role="listitem">
+                                    <div class="corner-3d-stage right" aria-hidden="true"><div class="corner-mini-orbit"><div class="corner-mini-root cube-root" id="corner-mini-right"></div></div><span class="corner-3d-move" data-corner-move="right">R</span><span class="corner-target-label">TARGET</span></div>
+                                    <div><strong>Righty alg</strong><small>White sticker faces right · insert at front-right</small><code>R U R' U'</code></div>
+                                </article>
+                                <article class="corner-algorithm-card left-alg" role="listitem">
+                                    <div class="corner-3d-stage left" aria-hidden="true"><div class="corner-mini-orbit"><div class="corner-mini-root cube-root" id="corner-mini-left"></div></div><span class="corner-3d-move" data-corner-move="left">L'</span><span class="corner-target-label">TARGET</span></div>
+                                    <div><strong>Lefty alg</strong><small>White sticker faces left · insert at front-left</small><code>L' U' L U</code></div>
+                                </article>
                             </div>
-                            <p class="corner-practice-status" id="corner-practice-status" role="status" aria-live="polite"></p>
-                            <div class="corner-practice-move-controls" role="group" aria-label="Turn the guide cube">
-                                <span>Try a face turn</span>
-                                <div class="corner-practice-move-grid">
-                                    <button class="button secondary" type="button" data-practice-move="U" aria-label="Turn guide cube upper face clockwise">U</button>
-                                    <button class="button secondary" type="button" data-practice-move="U'" aria-label="Turn guide cube upper face counterclockwise">U′</button>
-                                    <button class="button secondary" type="button" data-practice-move="D" aria-label="Turn guide cube bottom face clockwise">D</button>
-                                    <button class="button secondary" type="button" data-practice-move="D'" aria-label="Turn guide cube bottom face counterclockwise">D′</button>
-                                    <button class="button secondary" type="button" data-practice-move="L" aria-label="Turn guide cube left face clockwise">L</button>
-                                    <button class="button secondary" type="button" data-practice-move="L'" aria-label="Turn guide cube left face counterclockwise">L′</button>
-                                    <button class="button secondary" type="button" d  ata-practice-move="R" aria-label="Turn guide cube right face clockwise">R</button>
-                                    <button class="button secondary" type="button" data-practice-move="R'" aria-label="Turn guide cube right face counterclockwise">R′</button>
-                                    <button class="button secondary" type="button" data-practice-move="F" aria-label="Turn guide cube front face clockwise">F</button>
-                                    <button class="button secondary" type="button" data-practice-move="F'" aria-label="Turn guide cube front face counterclockwise">F′</button>
-                                    <button class="button secondary" type="button" data-practice-move="B" aria-label="Turn guide cube back face clockwise">B</button>
-                                    <button class="button secondary" type="button" data-practice-move="B'" aria-label="Turn guide cube back face counterclockwise">B′</button>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="corner-practice-stage" id="corner-practice-stage" role="img" aria-label="Separate three-dimensional practice cube. Drag to rotate its view.">
-                            <div class="corner-practice-orbit">
-                                <div class="cube-root" id="corner-practice-root"></div>
+                            <div class="corner-loop" aria-live="polite">
+                                <div class="corner-loop-heading"><span>Looping insertion demo</span><strong id="corner-loop-move">R</strong></div>
+                                <div class="corner-loop-track" aria-hidden="true"><span data-loop-move="R">R</span><span data-loop-move="U">U</span><span data-loop-move="R'">R'</span><span data-loop-move="U'">U'</span></div>
+                                <p id="corner-loop-caption">Righty alg: R U R' U'</p>
                             </div>
                         </div>
                     </section>
