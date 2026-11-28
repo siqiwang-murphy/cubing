@@ -1127,7 +1127,23 @@
         loadCase(categoryCases[nextIndex]);
     }
 
-    function getAlgorithmStartingView(sequence) {
+    function getAlgorithmStartingView(sequence, caseItem = null, solutionIndex = 0) {
+        if (caseItem && ["pll-ua", "pll-ub"].includes(caseItem.id)) {
+            const state = getPreparedCase(caseItem, solutionIndex).state;
+            const bars = ["F", "R", "B", "L"].filter(face => {
+                const colors = [0, 1, 2].map(column => colorAtFacelet(state, face, 0, column));
+                return colors.every(color => color === colors[0]);
+            });
+            if (bars.length === 1) {
+                const barViews = {
+                    F: { y: -34, label: "front + right" },
+                    R: { y: -124, label: "back + right" },
+                    B: { y: 146, label: "back + left" },
+                    L: { y: 56, label: "front + left" }
+                };
+                return { x: defaultViewRotation.x, z: 0, ...barViews[bars[0]], barFacingYou: true };
+            }
+        }
         const weights = { R: 0, L: 0, F: 0, B: 0 };
         sequence.trim().split(/\s+/).forEach((token, index) => {
             const face = token[0].toUpperCase();
@@ -1175,7 +1191,7 @@
         inverseAlgorithm(getPreparedCase(caseItem, solutionIndex).setupAlgorithm).forEach(applyMoveToState);
         activeAlgorithmSequence = algorithm;
         isPlayingAlgorithm = false;
-        const startingView = getAlgorithmStartingView(algorithm);
+        const startingView = getAlgorithmStartingView(algorithm, caseItem, solutionIndex);
         Object.assign(viewRotation, { x: startingView.x, y: startingView.y, z: startingView.z });
         viewAlignment = { x: 0, y: 0, z: 0 };
         updateCubeView();
@@ -1185,7 +1201,7 @@
         const frontColor = colorLabels[colorAtFacelet(cubies, "F", 1, 1)];
         const topColor = colorLabels[colorAtFacelet(cubies, "U", 1, 1)];
         document.getElementById("algorithm-starting-view").textContent =
-            `Starting view: ${startingView.label}. Hold ${topColor} on top; ${frontColor} is the front face. Follow any x, y, or z moves shown.`;
+            `Starting view: ${startingView.label}.${startingView.barFacingYou ? " The solved bar faces you." : ""} Hold ${topColor} on top; ${frontColor} is the front face. Follow any x, y, or z moves shown.`;
         cubeStatus.textContent = `${caseItem.name} case loaded`;
     }
 
@@ -2584,7 +2600,7 @@
     document.getElementById("rotate-cube-down").addEventListener("click", () => rotateCubeView(-90, 0));
     document.getElementById("reset-cube-view").addEventListener("click", () => {
         const startingView = !tutorialMode && selectedCase
-            ? getAlgorithmStartingView(selectedCase.solutions[selectedAlgorithmIndex].moves)
+            ? getAlgorithmStartingView(selectedCase.solutions[selectedAlgorithmIndex].moves, selectedCase, selectedAlgorithmIndex)
             : { ...defaultViewRotation, z: 0 };
         Object.assign(viewRotation, { x: startingView.x, y: startingView.y, z: startingView.z });
         updateCubeView();
