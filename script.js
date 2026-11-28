@@ -91,8 +91,9 @@
             legacyMovesSeen.add(legacyMoves);
             const legacyIndex = Array.from(legacyMovesSeen).indexOf(legacyMoves);
             solutions.push({
+                ...solution,
                 moves: parsed.moves,
-                legacyLearningKey: `${caseId}:${legacyIndex}:${legacyMoves}`
+                legacyLearningKey: solution.legacyLearningKey || `${caseId}:${legacyIndex}:${legacyMoves}`
             });
         }
         if (solutions.length === 0) {
@@ -115,7 +116,7 @@
             category: "OLL",
             name: `OLL ${index + 1}`,
             kicker: `Orientation · case ${index + 1}`,
-            description: "Orient the last layer while keeping the lower two layers solved. The cube is loaded into this case using the inverse of the displayed algorithm.",
+            description: "Orient the last layer while keeping the lower two layers solved. Start with yellow on top and follow the displayed cube rotations.",
             recognition: "Match the yellow-sticker pattern on the cube and keep yellow on top as you start the algorithm.",
             solutions: getCaseSolutions(id),
             sourceUrl: "https://jperm.net/algs/oll"
@@ -471,8 +472,10 @@
         const solution = caseItem.solutions[solutionIndex];
         const sourceSolutions = caseItem.solutions.filter(item => !item.isCustom);
         // Keep saved progress keys stable when a custom solution moves to the front.
-        const progressIndex = solution.isCustom ? sourceSolutions.length : sourceSolutions.indexOf(solution);
-        return `${caseItem.id}:${progressIndex}:${solution.moves}`;
+        const progressIndex = solution.isCustom
+            ? (window.CUBE_ALGORITHM_LEGACY_CUSTOM_INDICES?.[caseItem.id] ?? sourceSolutions.length)
+            : sourceSolutions.indexOf(solution);
+        return solution.learningKey || `${caseItem.id}:${progressIndex}:${solution.moves}`;
     }
 
     function getAlgorithmLearningState(caseItem, solutionIndex) {
@@ -715,10 +718,9 @@
         const cacheKey = `${caseItem.id}:${solutionIndex}:${sourceAlgorithm}`;
         if (casePreviewStates.has(cacheKey)) return casePreviewStates.get(cacheKey);
         const state = createSolvedCubeState();
-        // Prepare PLL with yellow on top; play the original sequence, including rotations.
-        const setupAlgorithm = caseItem.category === "PLL"
-            ? removeCubeRotations(sourceAlgorithm)
-            : sourceAlgorithm;
+        // Close the algorithm's final center orientation only for preparing the case.
+        // This also handles wide/slice turns that carry the centers around the cube.
+        const setupAlgorithm = getSetupAlgorithm(sourceAlgorithm);
         inverseAlgorithm(setupAlgorithm).forEach(token => {
             const move = parseMove(token);
             if (!move) return;
@@ -727,6 +729,32 @@
         const prepared = { state, algorithm: sourceAlgorithm, setupAlgorithm };
         casePreviewStates.set(cacheKey, prepared);
         return prepared;
+    }
+
+    function getSetupAlgorithm(sequence) {
+        const centers = createSolvedCubeState().filter(cubie => Object.keys(cubie.stickers).length === 1);
+        sequence.split(/\s+/).forEach(token => {
+            const move = parseMove(token);
+            getAffectedCubies(centers, move).forEach(cubie => rotateCubie(cubie, move));
+        });
+        const queue = [{ state: centers, rotations: [] }];
+        const seen = new Set();
+        for (let index = 0; index < queue.length; index++) {
+            const { state, rotations } = queue[index];
+            const key = Object.keys(faces).map(face => state.find(cubie => cubie.stickers[face])?.stickers[face]).join(",");
+            if (seen.has(key)) continue;
+            seen.add(key);
+            if (state.every(cubie => Object.entries(cubie.stickers).every(([face, color]) => faces[face].color === color))) {
+                return [sequence, ...rotations].join(" ");
+            }
+            for (const token of ["x", "x'", "y", "y'", "z", "z'"]) {
+                const next = cloneCubeState(state);
+                const move = parseMove(token);
+                next.forEach(cubie => rotateCubie(cubie, move));
+                queue.push({ state: next, rotations: [...rotations, token] });
+            }
+        }
+        throw new Error("Could not prepare the algorithm's center orientation.");
     }
 
     function renderCubeViews() {
@@ -845,12 +873,12 @@
             z,
             isFixed: Object.keys(stickers).length <= 1
         }));
-        removeCubeRotations(algorithm).trim().split(/\s+/).forEach(token => {
+        getSetupAlgorithm(algorithm).trim().split(/\s+/).forEach(token => {
             const move = parseMove(token);
             if (!move) return;
             finalPositions.filter(cubie => {
                 const coordinate = move.axis === "x" ? cubie.x : move.axis === "y" ? cubie.y : cubie.z;
-                return move.layers.includes(coordinate) && (move.layers.length === 3 || !cubie.isFixed);
+                return move.layers.includes(coordinate) && (move.layers.length === 3 || move.movesCenters || !cubie.isFixed);
             }).forEach(cubie => {
                 [cubie.x, cubie.y, cubie.z] = rotateVector([cubie.x, cubie.y, cubie.z], move.axis, move.quarterTurns);
             });
@@ -999,12 +1027,19 @@
             const option = document.createElement("option");
             option.value = String(index);
             const turnCount = getPreparedCase(caseItem, index).algorithm.trim().split(/\s+/).length;
-            option.textContent = `${turnCount} turns${caseItem.solutions.length > 1 ? ` · option ${index + 1}` : ""}${caseItem.solutions[index].isCustom ? " · Custom" : ""}`;
+            const solution = caseItem.solutions[index];
+            const label = solution.isCustom ? "Custom" : solution.label || "J Perm";
+            const votes = Number.isFinite(solution.communityVotes) ? ` · ${solution.communityVotes} votes` : "";
+            option.textContent = `${turnCount} turns · option ${index + 1} · ${label}${votes}`;
             algorithmChoice.appendChild(option);
         });
         algorithmChoice.value = String(solutionIndex);
         renderAlgorithmLearningStatuses(caseItem, solutionIndex);
-        document.getElementById("algorithm-source").href = caseItem.sourceUrl;
+        const solution = caseItem.solutions[solutionIndex];
+        const sourceLink = document.getElementById("algorithm-source");
+        sourceLink.href = solution.sourceUrl || caseItem.sourceUrl;
+        sourceLink.textContent = `${solution.sourceName || "J Perm"} ↗`;
+        sourceLink.hidden = Boolean(solution.isCustom);
         document.getElementById("algorithm-label").textContent = "Tap a turn to animate it on the cube";
         renderAlgorithm(displayAlgorithm);
         const customSolution = caseItem.solutions.find(solution => solution.isCustom);

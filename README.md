@@ -12,6 +12,17 @@ python -m http.server 8000
 
 Then open `http://localhost:8000`.
 
+## Algorithm sources
+
+Each of the 57 OLL and 21 PLL cases has three built-in choices: J Perm's main algorithm and two distinct alternatives selected by descending SpeedCubeDB community votes. A custom algorithm, when present, is option 1; the built-in choices follow it.
+
+Sources checked on 28 November 2026:
+
+- [J Perm OLL](https://jperm.net/algs/oll) and [PLL](https://jperm.net/algs/pll).
+- [SpeedCubeDB OLL](https://speedcubedb.com/a/3x3/OLL) and [PLL](https://speedcubedb.com/a/3x3/PLL). Each alternative includes its case URL, vote count, and community rank in [algorithm-variants.js](./algorithm-variants.js).
+
+Community votes indicate preference among SpeedCubeDB voters, rather than measured worldwide usage. Duplicate spellings are excluded by combining adjacent turns and ignoring initial/final cube rotations. The vote counts are a snapshot; the app does not fetch them at runtime. Every selected sequence was checked against its named case in the app's cube model, including setup orientation and solving playback.
+
 ## Configure accounts
 
 Account creation uses Supabase email/password authentication and a unique username profile. Signed-in users' algorithm learning statuses and custom algorithms are synced to their account.
