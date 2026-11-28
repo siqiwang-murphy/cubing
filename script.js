@@ -1127,6 +1127,34 @@
         loadCase(categoryCases[nextIndex]);
     }
 
+    function getAlgorithmStartingView(sequence) {
+        const weights = { R: 0, L: 0, F: 0, B: 0 };
+        sequence.trim().split(/\s+/).forEach((token, index) => {
+            const face = token[0].toUpperCase();
+            if (!(face in weights)) return;
+            // Favor the opening grip, while keeping the rest of the algorithm visible.
+            weights[face] += (index < 6 ? 1.5 : 1) * (token[0] === face ? 1 : 1.15);
+        });
+        const views = [
+            { y: -34, front: "F", side: "R", label: "front + right" },
+            { y: 34, front: "F", side: "L", label: "front + left" },
+            { y: -146, front: "B", side: "R", label: "back + right" },
+            { y: 146, front: "B", side: "L", label: "back + left" }
+        ];
+        let best = views[0];
+        let bestScore = -Infinity;
+        for (const view of views) {
+            // Prefer the usual front view unless back turns clearly dominate.
+            const score = weights[view.front] * 0.83 + weights[view.side] * 0.56
+                + (view.front === "F" ? 0.75 : 0);
+            if (score > bestScore) {
+                best = view;
+                bestScore = score;
+            }
+        }
+        return { x: defaultViewRotation.x, y: best.y, z: 0, label: best.label };
+    }
+
     function loadCase(caseItem, solutionIndex = 0) {
         moveQueue.length = 0;
         if (!caseItem.solutions[solutionIndex]) {
@@ -1147,14 +1175,17 @@
         inverseAlgorithm(getPreparedCase(caseItem, solutionIndex).setupAlgorithm).forEach(applyMoveToState);
         activeAlgorithmSequence = algorithm;
         isPlayingAlgorithm = false;
-        viewRotation.x = defaultViewRotation.x;
-        viewRotation.y = defaultViewRotation.y;
-        viewRotation.z = 0;
+        const startingView = getAlgorithmStartingView(algorithm);
+        Object.assign(viewRotation, { x: startingView.x, y: startingView.y, z: startingView.z });
         viewAlignment = { x: 0, y: 0, z: 0 };
         updateCubeView();
         casePermutationArrows = caseItem.category === "PLL" ? getCasePermutationArrows(activeAlgorithmSequence) : [];
         renderCubeViews();
         renderCase(caseItem, solutionIndex, activeAlgorithmSequence);
+        const frontColor = colorLabels[colorAtFacelet(cubies, "F", 1, 1)];
+        const topColor = colorLabels[colorAtFacelet(cubies, "U", 1, 1)];
+        document.getElementById("algorithm-starting-view").textContent =
+            `Starting view: ${startingView.label}. Hold ${topColor} on top; ${frontColor} is the front face. Follow any x, y, or z moves shown.`;
         cubeStatus.textContent = `${caseItem.name} case loaded`;
     }
 
@@ -2552,8 +2583,10 @@
     document.getElementById("rotate-cube-up").addEventListener("click", () => rotateCubeView(90, 0));
     document.getElementById("rotate-cube-down").addEventListener("click", () => rotateCubeView(-90, 0));
     document.getElementById("reset-cube-view").addEventListener("click", () => {
-        viewRotation.x = defaultViewRotation.x;
-        viewRotation.y = defaultViewRotation.y;
+        const startingView = !tutorialMode && selectedCase
+            ? getAlgorithmStartingView(selectedCase.solutions[selectedAlgorithmIndex].moves)
+            : { ...defaultViewRotation, z: 0 };
+        Object.assign(viewRotation, { x: startingView.x, y: startingView.y, z: startingView.z });
         updateCubeView();
     });
 
