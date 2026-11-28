@@ -52,11 +52,11 @@
             .split(/\s+/)
             .filter(Boolean)
             .map(token => {
-                const wideTurn = token.match(/^([URFDLB])w(2|')?$/i);
+                const wideTurn = token.match(/^([URFDLB])w(2'?|')?$/i);
                 if (wideTurn) token = `${wideTurn[1].toLowerCase()}${wideTurn[2] || ""}`;
                 const threeQuarterTurn = token.match(/^([URFDLBurfdlbMESmesxyzIi])3$/);
                 if (threeQuarterTurn) token = `${threeQuarterTurn[1]}'`;
-                const alias = token.match(/^([IiEeMmSs])(2|'|²)?$/);
+                const alias = token.match(/^([IiEeMmSs])(2'?|'|²)?$/);
                 if (alias) {
                     const base = alias[1].toLowerCase() === "i"
                         ? "l"
@@ -67,7 +67,7 @@
             });
         return {
             moves: tokens.join(" "),
-            invalidTokens: tokens.filter(token => !/^[URFDLBurfdlbMESxyz](?:2|')?$/.test(token))
+            invalidTokens: tokens.filter(token => !/^[URFDLBurfdlbMESxyz](?:2'?|')?$/.test(token))
         };
     }
 
@@ -468,7 +468,11 @@
     }
 
     function getAlgorithmLearningKey(caseItem, solutionIndex) {
-        return `${caseItem.id}:${solutionIndex}:${caseItem.solutions[solutionIndex].moves}`;
+        const solution = caseItem.solutions[solutionIndex];
+        const sourceSolutions = caseItem.solutions.filter(item => !item.isCustom);
+        // Keep saved progress keys stable when a custom solution moves to the front.
+        const progressIndex = solution.isCustom ? sourceSolutions.length : sourceSolutions.indexOf(solution);
+        return `${caseItem.id}:${progressIndex}:${solution.moves}`;
     }
 
     function getAlgorithmLearningState(caseItem, solutionIndex) {
@@ -498,8 +502,7 @@
             if (!parsed.moves || parsed.invalidTokens.length > 0) {
                 throw new Error(`Saved custom algorithm for ${caseItem.id} contains unsupported moves.`);
             }
-            const normalizedMoves = caseItem.category === "PLL" ? removeCubeRotations(parsed.moves) : parsed.moves;
-            caseItem.solutions.push({ moves: normalizedMoves, isCustom: true });
+            caseItem.solutions.unshift({ moves: parsed.moves, isCustom: true });
         });
     }
 
@@ -869,7 +872,7 @@
 
     function inverseAlgorithm(sequence) {
         return sequence.trim().split(/\s+/).reverse().map(token => {
-            if (token.includes("2")) return token;
+            if (token.includes("2")) return token.replace("'", "");
             return token.endsWith("'") ? token.slice(0, -1) : `${token}'`;
         });
     }
@@ -972,7 +975,7 @@
             button.className = "algorithm-move";
             button.type = "button";
             button.textContent = token.replace("'", "′");
-            const direction = token.includes("2") ? "halfway around" : token.includes("'") ? "counterclockwise" : "clockwise";
+            const direction = token.includes("2") ? (token.includes("'") ? "halfway around counterclockwise" : "halfway around") : token.includes("'") ? "counterclockwise" : "clockwise";
             button.setAttribute("aria-label", `Animate ${button.textContent}: ${move.label}, ${direction}`);
             button.addEventListener("click", () => enqueue(token));
             container.appendChild(button);
@@ -996,7 +999,7 @@
             const option = document.createElement("option");
             option.value = String(index);
             const turnCount = getPreparedCase(caseItem, index).algorithm.trim().split(/\s+/).length;
-            option.textContent = `${turnCount} turns${caseItem.solutions.length > 1 ? ` · option ${index + 1}` : ""}`;
+            option.textContent = `${turnCount} turns${caseItem.solutions.length > 1 ? ` · option ${index + 1}` : ""}${caseItem.solutions[index].isCustom ? " · Custom" : ""}`;
             algorithmChoice.appendChild(option);
         });
         algorithmChoice.value = String(solutionIndex);
@@ -1011,7 +1014,7 @@
         document.getElementById("delete-custom-algorithm").hidden = !customSolution;
         document.getElementById("custom-algorithm-status").textContent = customSolution
             ? "A custom algorithm is available in this case's solution list."
-            : "Enter moves such as R, R', R2, l, u, d, f, b, e, M, or x.";
+            : "Enter moves such as R, R', R2, M2', U2', r, or x.";
         document.querySelectorAll(".case-card").forEach(card => {
             card.setAttribute("aria-pressed", String(card.dataset.caseId === caseItem.id));
         });
@@ -1037,23 +1040,19 @@
             return;
         }
 
-        const moves = selectedCase.category === "PLL" ? removeCubeRotations(parsed.moves) : parsed.moves;
+        const moves = parsed.moves;
         input.removeAttribute("aria-invalid");
-        let solutionIndex = selectedCase.solutions.findIndex(solution => solution.isCustom);
-        if (solutionIndex < 0) {
-            selectedCase.solutions.push({ moves, isCustom: true });
-            solutionIndex = selectedCase.solutions.length - 1;
-        } else {
-            selectedCase.solutions[solutionIndex].moves = moves;
-        }
+        selectedCase.solutions = selectedCase.solutions.filter(solution => !solution.isCustom);
+        selectedCase.solutions.unshift({ moves, isCustom: true });
         if (accountProgressUserId) {
             if (!accountProgressReady) pendingAccountCustomChanges[selectedCase.id] = moves;
             saveAccountProgress();
         } else {
             guestCustomAlgorithms[selectedCase.id] = moves;
         }
-        loadCase(selectedCase, solutionIndex);
-        status.textContent = "Custom algorithm added to this case's solutions.";
+        loadCase(selectedCase, 0);
+        renderCaseGrid();
+        status.textContent = "Custom algorithm saved as option 1.";
     }
 
     function deleteCustomAlgorithm() {
@@ -1084,6 +1083,7 @@
         input.removeAttribute("aria-invalid");
         document.getElementById("delete-custom-algorithm").hidden = true;
         loadCase(selectedCase, 0);
+        renderCaseGrid();
         status.textContent = "Custom algorithm deleted.";
     }
 
