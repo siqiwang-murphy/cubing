@@ -126,7 +126,7 @@
             category: "PLL",
             name: `${name} Perm`,
             kicker: `Permutation · ${name}`,
-            description: "Permute the last-layer pieces while keeping the first two layers solved. Start with yellow on top and follow the displayed cube rotations exactly as on J Perm.",
+            description: "Permute the last-layer pieces while keeping the first two layers solved. Start with yellow on top and follow the displayed cube rotations.",
             recognition: "The preview shows the top-layer permutation with the last layer oriented.",
             solutions: getCaseSolutions(`pll-${name.toLowerCase()}`),
             sourceUrl: "https://jperm.net/algs/pll"
@@ -1028,18 +1028,11 @@
             option.value = String(index);
             const turnCount = getPreparedCase(caseItem, index).algorithm.trim().split(/\s+/).length;
             const solution = caseItem.solutions[index];
-            const label = solution.isCustom ? "Custom" : solution.label || "J Perm";
-            const votes = Number.isFinite(solution.communityVotes) ? ` · ${solution.communityVotes} votes` : "";
-            option.textContent = `${turnCount} turns · option ${index + 1} · ${label}${votes}`;
+            option.textContent = `${turnCount} turns · option ${index + 1}${solution.isCustom ? " · Custom" : ""}`;
             algorithmChoice.appendChild(option);
         });
         algorithmChoice.value = String(solutionIndex);
         renderAlgorithmLearningStatuses(caseItem, solutionIndex);
-        const solution = caseItem.solutions[solutionIndex];
-        const sourceLink = document.getElementById("algorithm-source");
-        sourceLink.href = solution.sourceUrl || caseItem.sourceUrl;
-        sourceLink.textContent = `${solution.sourceName || "J Perm"} ↗`;
-        sourceLink.hidden = Boolean(solution.isCustom);
         document.getElementById("algorithm-label").textContent = "Tap a turn to animate it on the cube";
         renderAlgorithm(displayAlgorithm);
         const customSolution = caseItem.solutions.find(solution => solution.isCustom);
