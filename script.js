@@ -4,12 +4,12 @@
     }
 
     const faces = {
-        U: { axis: "y", sign: 1, color: "#f3d54b" },
-        D: { axis: "y", sign: -1, color: "#f0eee3" },
-        R: { axis: "x", sign: 1, color: "#e34f42" },
-        L: { axis: "x", sign: -1, color: "#ed8a43" },
-        F: { axis: "z", sign: 1, color: "#49b878" },
-        B: { axis: "z", sign: -1, color: "#4b83df" }
+        U: { color: "#f3d54b" },
+        D: { color: "#f0eee3" },
+        R: { color: "#e34f42" },
+        L: { color: "#ed8a43" },
+        F: { color: "#49b878" },
+        B: { color: "#4b83df" }
     };
     const colorLabels = {
         "#f3d54b": "yellow",
@@ -118,8 +118,7 @@
             kicker: `Orientation · case ${index + 1}`,
             description: "Orient the last layer while keeping the lower two layers solved. Start with yellow on top and follow the displayed cube rotations.",
             recognition: "Match the yellow-sticker pattern on the cube and keep yellow on top as you start the algorithm.",
-            solutions: getCaseSolutions(id),
-            sourceUrl: "https://jperm.net/algs/oll"
+            solutions: getCaseSolutions(id)
         })),
         ...pllCaseNames.map(name => ({
             id: `pll-${name.toLowerCase()}`,
@@ -128,8 +127,7 @@
             kicker: `Permutation · ${name}`,
             description: "Permute the last-layer pieces while keeping the first two layers solved. Start with yellow on top and follow the displayed cube rotations.",
             recognition: "The preview shows the top-layer permutation with the last layer oriented.",
-            solutions: getCaseSolutions(`pll-${name.toLowerCase()}`),
-            sourceUrl: "https://jperm.net/algs/pll"
+            solutions: getCaseSolutions(`pll-${name.toLowerCase()}`)
         }))
     ];
     const cubeRoot = document.getElementById("cube-root");
@@ -295,18 +293,8 @@
     let isPlayingBeginnerStage = false;
     let isPlayingTutorialPlayback = false;
     let preserveCompletedTutorialMoves = false;
-    let isPlayingCornerPractice = false;
-    let cornerPracticeTimer = null;
-    let cornerPracticeInitialState = [];
-    let cornerPracticeCubies = [];
-    let cornerPracticeSequence = [];
-    let cornerPracticeDescription = "";
-    let cornerPracticeCanInteract = false;
     let cornerLoopTimer = null;
     const cornerMiniStates = { right: [], left: [] };
-    const defaultCornerPracticeViewRotation = { x: 24, y: -34 };
-    const cornerPracticeViewRotation = { ...defaultCornerPracticeViewRotation };
-    let cornerPracticePointer = null;
     let activeBeginnerStep = 0;
     let tutorialMode = false;
     let beginnerDaisyScramble = createBeginnerScramble();
@@ -373,33 +361,6 @@
             z: cubie.z,
             stickers: { ...cubie.stickers }
         }));
-    }
-
-    function renderCornerPracticeCube(state) {
-        const root = document.getElementById("corner-practice-root");
-        root.replaceChildren();
-        const spacing = 25;
-        state.forEach(cubie => {
-            const element = document.createElement("div");
-            element.className = "cubie";
-            cubie.element = element;
-            element.style.transform = `translate(-50%, -50%) translate3d(${cubie.x * spacing}px, ${-cubie.y * spacing}px, ${cubie.z * spacing}px)`;
-            Object.entries(cubie.stickers).forEach(([face, color]) => {
-                const sticker = document.createElement("i");
-                sticker.className = `sticker sticker-${face}`;
-                sticker.style.backgroundColor = color;
-                sticker.setAttribute("aria-hidden", "true");
-                element.appendChild(sticker);
-            });
-            root.appendChild(element);
-        });
-        updateCornerPracticeView();
-    }
-
-    function updateCornerPracticeView() {
-        const orbit = document.querySelector(".corner-practice-orbit");
-        orbit.style.transform =
-            `rotateX(${cornerPracticeViewRotation.x}deg) rotateY(${cornerPracticeViewRotation.y}deg)`;
     }
 
     function positionForFacelet(face, row, column) {
@@ -1240,7 +1201,6 @@
         if (!nextHighlight) return;
         if (nextHighlight.cornerId || nextHighlight.pieceId) {
             note.textContent = nextHighlight.message;
-            faceWhiteCornerSlot(nextHighlight);
             return;
         }
         const colorNames = {
@@ -1252,21 +1212,6 @@
         const colorName = colorNames[nextHighlight.color] || "matching";
         note.textContent =
             `Match the ${colorName} sticker on this white edge with the ${colorName} center, then turn ${nextHighlight.sideFace} twice to move it into the white cross.`;
-    }
-
-    function faceWhiteCornerSlot(highlight = activeTutorialHighlight) {
-        if (!(highlight?.cornerId || highlight?.pieceId) || !highlight.centerIds) return;
-        // The two matching side centers identify the destination, not the corner's
-        // current position. Face their shared corner even when it starts at the back.
-        const centers = cubies.filter(piece => highlight.centerIds.includes(piece.id));
-        if (centers.length !== 2) return;
-        const x = centers.reduce((sum, center) => sum + center.x, 0);
-        const z = centers.reduce((sum, center) => sum + center.z, 0);
-        viewRotation.x = defaultViewRotation.x;
-        viewRotation.y = -Math.atan2(x, z) * 180 / Math.PI;
-        viewRotation.z = 0;
-        viewAlignment = { x: 0, y: 0, z: 0 };
-        updateCubeView();
     }
 
     function updateTutorialMoveControls() {
@@ -1348,7 +1293,6 @@
                 drawCubie(cubie);
             });
             layer.remove();
-            if (tutorialMode && (activeTutorialHighlight?.cornerId || activeTutorialHighlight?.pieceId)) faceWhiteCornerSlot();
             renderCubeViews();
             if (pendingCase) {
                 busy = false;
@@ -1505,7 +1449,7 @@
                 queue[queueEnd++] = nextKey;
             }
         }
-        return { edgePositions, positionIndices, orientationVectors, parents, nextMoves };
+        return { positionIndices, orientationVectors, parents, nextMoves };
     }
 
     function getDaisyEdgeStateIndex(cubie, tables) {
@@ -1643,8 +1587,6 @@
     const leftCornerInsert = "L' U' L U";
     const rightMiddleInsert = "U R U' R' U' F' U F";
     const leftMiddleInsert = "U' L' U L U F U' F'";
-    const backRightMiddleInsert = `y2 ${rightMiddleInsert} y2`;
-    const backLeftMiddleInsert = `y2 ${leftMiddleInsert} y2`;
     const yellowCrossAlgorithm = "F R U R' U' F'";
     const cornerCycleAlgorithm = "U R U' L' U R' U' L";
     const yellowEdgeAlgorithm = "R U R' U R U2 R' U";
@@ -1664,33 +1606,6 @@
     const cornerTwistMacros = ["D", "D'", "D2", cornerTwistTwice, cornerTwistFourTimes];
     const tutorialPatternConfigs = {
         "white-cross": { piece: "edge", color: "white", goal: "exact", macros: daisySearchMoves },
-        "white-corners": {
-            piece: "corner",
-            color: "white",
-            goal: "exact",
-            macros: [
-                "U", "U'", "U2",
-                "y", "y'", "y2",
-                rightCornerInsert,
-                leftCornerInsert,
-                "F U F' U'",
-                "F' U' F U",
-                `y2 ${rightCornerInsert} y2`,
-                `y2 ${leftCornerInsert} y2`
-            ]
-        },
-        "middle-layer": {
-            piece: "edge",
-            color: "middle",
-            goal: "exact",
-            macros: [
-                "U", "U'", "U2",
-                rightMiddleInsert,
-                leftMiddleInsert,
-                backRightMiddleInsert,
-                backLeftMiddleInsert
-            ]
-        },
         "yellow-cross": { piece: "edge", color: "yellow", goal: "oriented", macros: ["U", "U'", "U2", yellowCrossAlgorithm] },
         "yellow-corner-orientation": {
             piece: "corner",
@@ -1720,14 +1635,12 @@
             .filter(cubie => {
                 if (Object.keys(cubie.stickers).length !== pieceStickerCount) return false;
                 const colors = Object.values(cubie.stickers);
-                if (config.color === "white") return colors.includes(white);
-                if (config.color === "yellow") return colors.includes(yellow);
-                return !colors.includes(white) && !colors.includes(yellow);
+                return colors.includes(config.color === "white" ? white : yellow);
             })
             .sort((left, right) => left.id.localeCompare(right.id))
             .map(cubie => {
                 const colors = Object.values(cubie.stickers);
-                const markerColor = config.color === "middle" ? colors.slice().sort()[0] : config.color === "white" ? white : yellow;
+                const markerColor = config.color === "white" ? white : yellow;
                 const homePosition = [0, 0, 0];
                 colors.forEach(color => {
                     const homeFace = faceForColor.get(color);
@@ -1880,7 +1793,7 @@
                 queue[queueEnd++] = nextKey;
             }
         }
-        return { positions, positionIndices, orientationVectors, orientationCount, actions, transitions, goalStates, parents, nextActions };
+        return { positionIndices, orientationVectors, orientationCount, actions, parents, nextActions };
     }
 
     function getPatternStateIndices(state, pieces, tables, stepId) {
@@ -1934,6 +1847,21 @@
         return moves.join(" ");
     }
 
+    // Prefer no regrip, then a quarter turn, and only then a half turn.
+    const tutorialYRotations = [[], ["y"], ["y'"], ["y2"]];
+
+    function getTutorialReferenceRotation(state) {
+        // Last-layer planners use the original color frame. Restore it once
+        // after the middle layer, not after every individual insertion.
+        const front = state.find(piece => Object.keys(piece.stickers).length === 1 &&
+            Object.values(piece.stickers).includes(faces.F.color));
+        return tutorialYRotations.find(tokens => {
+            const center = cloneCubeState([front])[0];
+            tokens.forEach(token => rotateCubie(center, parseMove(token)));
+            return center.z === 1;
+        });
+    }
+
     function getNextWhiteCornerInsertion(state) {
         const white = faces.D.color;
         const corners = state.filter(piece => Object.keys(piece.stickers).length === 3 &&
@@ -1948,13 +1876,14 @@
             colors.includes(Object.values(piece.stickers)[0])).map(piece => piece.id);
         const names = colors.map(color => colorLabels[color]).join(" and ");
         const working = cloneCubeState(state);
-        const moves = [], highlights = [], rotations = [];
+        const moves = [], highlights = [];
         const apply = (cube, tokens) => tokens.forEach(token =>
             getAffectedCubies(cube, parseMove(token)).forEach(piece => rotateCubie(piece, parseMove(token))));
         const add = (tokens, message) => {
             const startIndex = moves.length;
             apply(working, tokens);
             moves.push(...tokens);
+            if (tokens.length === 0) return;
             highlights.push({ startIndex, endIndex: moves.length, cornerId: target.id,
                 colors, centerIds, message });
         };
@@ -1966,20 +1895,20 @@
                 .forEach(center => { position[0] += center.x; position[1] += center.y; position[2] += center.z; });
             return position;
         };
-        const turns = [[], ["y"], ["y2"], ["y'"]];
-        // Eject a trapped corner at the visible front-right using a forward Righty.
+        // Either visible front slot can eject a trapped corner without a regrip.
         if (target.y === -1) {
-            const rotation = turns.find(tokens => {
+            const rotation = tutorialYRotations.find(tokens => {
                 const copy = cloneCubeState(working); apply(copy, tokens);
-                const piece = findTarget(copy); return piece.x === 1 && piece.z === 1;
+                return findTarget(copy).z === 1;
             });
-            rotations.push(...rotation);
             add(rotation, `Find the glowing white–${names} corner. Bring it to the front before lifting it out.`);
-            add(rightCornerInsert.split(" "), "Lift this misplaced corner to the top with one complete Righty.");
+            const right = findTarget(working).x === 1;
+            add((right ? rightCornerInsert : leftCornerInsert).split(" "),
+                `Lift this misplaced corner to the top with one complete ${right ? "Righty" : "Lefty"}.`);
         }
         // Compare only forward Righty/Lefty repetitions, never inverse triggers.
         const options = [];
-        for (const rotation of turns) {
+        for (const rotation of tutorialYRotations) {
             for (const [side, algorithm, label] of [[1, rightCornerInsert, "Righty"], [-1, leftCornerInsert, "Lefty"]]) {
                 const copy = cloneCubeState(working); apply(copy, rotation);
                 const slot = home(copy);
@@ -2000,19 +1929,17 @@
                 }
             }
         }
-        options.sort((a, b) => a.count - b.count || a.rotation.length - b.rotation.length);
+        options.sort((a, b) => a.rotation.length - b.rotation.length ||
+            Number(a.rotation.includes("y2")) - Number(b.rotation.includes("y2")) || a.count - b.count);
         const choice = options[0];
         if (!choice) throw new Error("Could not align the white corner for a forward insertion.");
-        rotations.push(...choice.rotation);
         const slotName = choice.side === 1 ? "front-right" : "front-left";
         add(choice.rotation, `Rotate the whole cube: show the ${names} centers and the ${slotName} slot at the front.`);
         add(choice.alignment, `Turn only the top: put the glowing corner above the slot between the glowing ${names} centers.`);
         for (let count = 0; count < choice.count; count++) {
             add(choice.algorithm.split(" "), `${choice.label} ${count + 1} of ${choice.count}: insert the glowing white–${names} corner at ${slotName}. Finish all four moves.`);
         }
-        add(rotations.length ? inverseAlgorithm(rotations.join(" ")) : [],
-            "Corner inserted: its two side stickers now match the centers. Restore the reference orientation.");
-        return { placedCount, cornerId: target.id, moves: moves.join(" "), highlights,
+        return { cornerId: target.id, moves: moves.join(" "), highlights,
             algorithm: choice.label, repetitions: choice.count, slotName };
     }
 
@@ -2029,28 +1956,29 @@
         const centerIds = state.filter(piece => Object.keys(piece.stickers).length === 1 &&
             colors.includes(Object.values(piece.stickers)[0])).map(piece => piece.id);
         const working = cloneCubeState(state);
-        const moves = [], highlights = [], rotations = [];
+        const moves = [], highlights = [];
         const apply = (cube, tokens) => tokens.forEach(token =>
             getAffectedCubies(cube, parseMove(token)).forEach(piece => rotateCubie(piece, parseMove(token))));
         const add = (tokens, message) => {
             const startIndex = moves.length;
             apply(working, tokens);
             moves.push(...tokens);
+            if (tokens.length === 0) return;
             highlights.push({ startIndex, endIndex: moves.length, pieceId: target.id, colors, centerIds, message });
         };
-        const turns = [[], ["y"], ["y2"], ["y'"]];
         if (target.y === 0) {
-            const rotation = turns.find(tokens => {
+            const rotation = tutorialYRotations.find(tokens => {
                 const copy = cloneCubeState(working); apply(copy, tokens);
                 const piece = copy.find(piece => piece.id === target.id);
-                return piece.x === 1 && piece.z === 1;
+                return piece.z === 1;
             });
-            rotations.push(...rotation);
-            add(rotation, `Bring the glowing ${names} edge to the front-right so you can see it come out.`);
-            add(rightMiddleInsert.split(" "), "Lift this misplaced middle edge into the top layer; the white layer will be restored by the complete algorithm.");
+            add(rotation, `Bring the glowing ${names} edge to the front so you can see it come out.`);
+            const right = working.find(piece => piece.id === target.id).x === 1;
+            add((right ? rightMiddleInsert : leftMiddleInsert).split(" "),
+                "Lift this misplaced middle edge into the top layer; the white layer will be restored by the complete algorithm.");
         }
         let choice = null;
-        for (const rotation of turns) {
+        for (const rotation of tutorialYRotations) {
             for (const alignment of [[], ["U"], ["U2"], ["U'"]]) {
                 const copy = cloneCubeState(working); apply(copy, rotation); apply(copy, alignment);
                 const edge = copy.find(piece => piece.id === target.id);
@@ -2065,14 +1993,15 @@
         }
         if (!choice) throw new Error("Could not align a middle-layer edge above its matching front center.");
         const slotName = choice.side === 1 ? "front-right" : "front-left";
-        rotations.push(...choice.rotation);
         add(choice.rotation, `Face the glowing ${names} centers: the destination is the ${slotName} middle slot.`);
         add(choice.alignment, `Align the glowing edge's front sticker with its matching center. Its top color points to the ${slotName} slot.`);
         add((choice.side === 1 ? rightMiddleInsert : leftMiddleInsert).split(" "),
             `Insert only the ${names} edge at ${slotName}. Watch the glowing piece move into the slot between its two matching centers.`);
-        add(rotations.length ? inverseAlgorithm(rotations.join(" ")) : [],
-            "Edge inserted and white layer restored. Both edge colors now match their centers.");
-        return { pieceId: target.id, colors, placedCount: edges.length - unsolved.length, moves: moves.join(" "), highlights, slotName };
+        if (edges.every(piece => solved(working.find(item => item.id === piece.id), working))) {
+            add(getTutorialReferenceRotation(working),
+                "All middle edges are solved. Restore the reference orientation for the next stage.");
+        }
+        return { colors, placedCount: edges.length - unsolved.length, moves: moves.join(" "), highlights };
     }
 
     function getBeginnerDemoAlgorithm(step) {
@@ -2143,8 +2072,7 @@
         const description = document.getElementById("corner-practice-description");
         if (!plan) {
             title.textContent = "White corners complete";
-            cornerPracticeDescription = "The white corners are complete. The Right alg and Left alg cards above show the two reusable insertions.";
-            description.textContent = cornerPracticeDescription;
+            description.textContent = "The white corners are complete. The Right alg and Left alg cards above show the two reusable insertions.";
             return;
         }
 
@@ -2156,8 +2084,7 @@
         const cornerColors = Object.values(target.stickers).filter(color => color !== whiteColor);
         const colorNames = cornerColors.map(color => colorLabels[color] || color).join(" and ");
         title.textContent = `Insert the white + ${colorNames} corner`;
-        cornerPracticeDescription = `Find the white, ${colorNames} corner in the ${layer} layer (white currently faces ${faceNames[whiteStickerFace]}). Its two non-white stickers and the matching ${colorNames} centers glow on the main cube. Play the solution to bring its slot to the ${plan.slotName}, align the corner above those centers, then insert with ${plan.repetitions} complete ${plan.algorithm} algorithm${plan.repetitions === 1 ? "" : "s"}.`;
-        description.textContent = cornerPracticeDescription;
+        description.textContent = `Find the white, ${colorNames} corner in the ${layer} layer (white currently faces ${faceNames[whiteStickerFace]}). Its two non-white stickers and the matching ${colorNames} centers glow on the main cube. Play the solution to bring its slot to the ${plan.slotName}, align the corner above those centers, then insert with ${plan.repetitions} complete ${plan.algorithm} algorithm${plan.repetitions === 1 ? "" : "s"}.`;
         startCornerLoop();
     }
 
@@ -2230,104 +2157,6 @@
             renderMiniCube(root, state);
             onComplete();
         }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 30 : 480);
-    }
-
-    function updateCornerPracticeControls() {
-        const busyWithPracticeMove = isPlayingCornerPractice;
-        document.getElementById("corner-practice-play").disabled =
-            busyWithPracticeMove || !cornerPracticeCanInteract || cornerPracticeSequence.length === 0;
-        document.getElementById("corner-practice-reset").disabled = !cornerPracticeCanInteract;
-        document.querySelectorAll("[data-practice-move]").forEach(button => {
-            button.disabled = busyWithPracticeMove || !cornerPracticeCanInteract;
-        });
-    }
-
-    function animateCornerPracticeMove(move, onComplete) {
-        const selected = getAffectedCubies(cornerPracticeCubies, move);
-        if (selected.length === 0) throw new Error("A guide-cube move did not select any pieces.");
-        const layer = document.createElement("div");
-        layer.className = "turn-layer corner-practice-turn-layer";
-        const root = document.getElementById("corner-practice-root");
-        root.appendChild(layer);
-        selected.forEach(cubie => layer.appendChild(cubie.element));
-
-        const cssQuarterTurns = move.axis === "y" ? move.quarterTurns : -move.quarterTurns;
-        const axisName = move.axis.toUpperCase();
-        layer.style.transform = `rotate${axisName}(0deg)`;
-        requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-                layer.style.transform = `rotate${axisName}(${cssQuarterTurns * 90}deg)`;
-            });
-        });
-        const duration = matchMedia("(prefers-reduced-motion: reduce)").matches ? 30 : 650;
-        cornerPracticeTimer = window.setTimeout(() => {
-            selected.forEach(cubie => rotateCubie(cubie, move));
-            renderCornerPracticeCube(cornerPracticeCubies);
-            cornerPracticeTimer = null;
-            onComplete();
-        }, duration);
-    }
-
-    function resetCornerPracticeCube() {
-        if (!cornerPracticeCanInteract) return;
-        if (cornerPracticeTimer !== null) window.clearTimeout(cornerPracticeTimer);
-        cornerPracticeTimer = null;
-        if (cornerLoopTimer !== null) window.clearTimeout(cornerLoopTimer);
-        cornerLoopTimer = null;
-        isPlayingCornerPractice = false;
-        cornerPracticeCubies = cloneCubeState(cornerPracticeInitialState);
-        cornerPracticeViewRotation.x = defaultCornerPracticeViewRotation.x;
-        cornerPracticeViewRotation.y = defaultCornerPracticeViewRotation.y;
-        renderCornerPracticeCube(cornerPracticeCubies);
-        document.getElementById("corner-practice-description").textContent = cornerPracticeDescription;
-        document.getElementById("corner-practice-status").textContent = "Guide cube reset to this corner case.";
-        updateCornerPracticeControls();
-    }
-
-    function turnCornerPracticeCube(token) {
-        if (!cornerPracticeCanInteract || isPlayingCornerPractice) return;
-        const move = parseMove(token);
-        if (!move) throw new Error(`Unsupported guide-cube move ${token}.`);
-        isPlayingCornerPractice = true;
-        document.getElementById("corner-practice-status").textContent =
-            `Turning ${token.replace("'", "′")} on the guide cube.`;
-        updateCornerPracticeControls();
-        animateCornerPracticeMove(move, () => {
-            isPlayingCornerPractice = false;
-            document.getElementById("corner-practice-status").textContent =
-                `Turned ${token.replace("'", "′")} on the guide cube.`;
-            updateCornerPracticeControls();
-        });
-    }
-
-    function playCornerPracticeSolution() {
-        if (!cornerPracticeCanInteract || isPlayingCornerPractice || cornerPracticeSequence.length === 0) return;
-        cornerPracticeCubies = cloneCubeState(cornerPracticeInitialState);
-        renderCornerPracticeCube(cornerPracticeCubies);
-        isPlayingCornerPractice = true;
-        document.getElementById("corner-practice-status").textContent = "Playing the corner insertion on the guide cube.";
-        updateCornerPracticeControls();
-
-        const moves = cornerPracticeSequence.slice();
-        function playNextMove() {
-            cornerPracticeTimer = null;
-            if (!isPlayingCornerPractice) return;
-            if (moves.length === 0) {
-                isPlayingCornerPractice = false;
-                document.getElementById("corner-practice-play").textContent = "▶ Replay corner insertion";
-                document.getElementById("corner-practice-status").textContent =
-                    "Corner inserted on the guide cube. Replay resets it to the starting case.";
-                updateCornerPracticeControls();
-                return;
-            }
-            const token = moves.shift();
-            const move = parseMove(token);
-            if (!move) throw new Error(`Unsupported corner-practice move ${token}.`);
-            animateCornerPracticeMove(move, () => {
-                cornerPracticeTimer = window.setTimeout(playNextMove, getMoveDelay());
-            });
-        }
-        playNextMove();
     }
 
     function loadBeginnerDemo(preserveCompletedMoves = false) {
@@ -2563,9 +2392,6 @@
         preserveCompletedTutorialMoves = false;
         tutorialHighlightSegments = [];
         activeTutorialHighlight = null;
-        if (cornerPracticeTimer !== null) window.clearTimeout(cornerPracticeTimer);
-        cornerPracticeTimer = null;
-        isPlayingCornerPractice = false;
         document.querySelector(".workspace").classList.remove("tutorial-mode");
         document.getElementById("tutorial-cube-guide").hidden = true;
         document.getElementById("case-dialog-title").textContent = "Case and cube";
