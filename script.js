@@ -306,7 +306,7 @@
         }
     ];
     const algorithmLearningStates = [
-        { id: "not-seen", label: "Not seen / not learning", className: "not-seen" },
+        { id: "not-seen", label: "Not started", className: "not-seen" },
         { id: "learning", label: "Learning", className: "learning" },
         { id: "known", label: "Know it", className: "known" }
     ];
@@ -2506,8 +2506,8 @@
                 const quickStatus = document.createElement("button");
                 quickStatus.type = "button";
                 quickStatus.className = `case-quick-status ${learningStatus}`;
-                quickStatus.textContent = learningStatus === "known" ? "✓ Learned" : learningStatus === "learning" ? "Mark learned" : "+ Learn alg";
-                const action = learningStatus === "known" ? "Reset learning status" : learningStatus === "learning" ? "Mark learned" : "Start learning";
+                quickStatus.textContent = learningStatus === "known" ? "✓ Learned" : learningStatus === "learning" ? "I know this" : "Start learning";
+                const action = learningStatus === "known" ? "Reset learning status" : learningStatus === "learning" ? "I know this — mark as learned" : "Start learning";
                 quickStatus.setAttribute("aria-label", `${action}: ${caseItem.name}`);
                 quickStatus.title = action;
                 quickStatus.addEventListener("click", () => {
