@@ -2453,7 +2453,8 @@
         }
         visibleCases.forEach(caseItem => {
             const card = document.createElement("article");
-            const learningStatus = getCaseLearningStatus(caseItem);
+            const canTrackLearning = caseItem.category !== "CROSS";
+            const learningStatus = canTrackLearning ? getCaseLearningStatus(caseItem) : "not-seen";
             card.className = `case-card${learningStatus === "known" ? " is-solved" : learningStatus === "learning" ? " is-learning" : ""}`;
             card.dataset.caseId = caseItem.id;
             card.classList.toggle("is-selected", selectedCase !== null && selectedCase.id === caseItem.id);
@@ -2489,30 +2490,34 @@
             completion.hidden = learningStatus === "not-seen";
             openButton.append(meta, titleRow);
             if (caseItem.category !== "CROSS") openButton.appendChild(pattern);
-            openButton.append(algorithm, completion);
+            openButton.appendChild(algorithm);
+            if (canTrackLearning) openButton.appendChild(completion);
             openButton.addEventListener("click", () => {
                 loadCase(caseItem);
                 caseDialog.showModal();
             });
-            const quickStatus = document.createElement("button");
-            quickStatus.type = "button";
-            quickStatus.className = `case-quick-status ${learningStatus}`;
-            quickStatus.textContent = learningStatus === "known" ? "✓ Learned" : learningStatus === "learning" ? "Mark learned" : "+ Learn alg";
-            const action = learningStatus === "known" ? "Reset learning status" : learningStatus === "learning" ? "Mark learned" : "Start learning";
-            quickStatus.setAttribute("aria-label", `${action}: ${caseItem.name}`);
-            quickStatus.title = action;
-            quickStatus.addEventListener("click", () => {
-                if (learningStatus === "known") {
-                    caseItem.solutions.forEach((_, index) => saveAlgorithmLearningState(caseItem, index, "not-seen"));
-                } else {
-                    const learningIndex = caseItem.solutions.findIndex((_, index) => getAlgorithmLearningState(caseItem, index).id === "learning");
-                    saveAlgorithmLearningState(caseItem, learningIndex < 0 ? 0 : learningIndex, learningStatus === "learning" ? "known" : "learning");
-                }
-                if (selectedCase?.id === caseItem.id) renderAlgorithmLearningStatuses(caseItem, selectedAlgorithmIndex);
-                renderCaseGrid();
-                caseGrid.querySelector(`[data-case-id="${caseItem.id}"] .case-quick-status`)?.focus();
-            });
-            card.append(openButton, quickStatus);
+            card.appendChild(openButton);
+            if (canTrackLearning) {
+                const quickStatus = document.createElement("button");
+                quickStatus.type = "button";
+                quickStatus.className = `case-quick-status ${learningStatus}`;
+                quickStatus.textContent = learningStatus === "known" ? "✓ Learned" : learningStatus === "learning" ? "Mark learned" : "+ Learn alg";
+                const action = learningStatus === "known" ? "Reset learning status" : learningStatus === "learning" ? "Mark learned" : "Start learning";
+                quickStatus.setAttribute("aria-label", `${action}: ${caseItem.name}`);
+                quickStatus.title = action;
+                quickStatus.addEventListener("click", () => {
+                    if (learningStatus === "known") {
+                        caseItem.solutions.forEach((_, index) => saveAlgorithmLearningState(caseItem, index, "not-seen"));
+                    } else {
+                        const learningIndex = caseItem.solutions.findIndex((_, index) => getAlgorithmLearningState(caseItem, index).id === "learning");
+                        saveAlgorithmLearningState(caseItem, learningIndex < 0 ? 0 : learningIndex, learningStatus === "learning" ? "known" : "learning");
+                    }
+                    if (selectedCase?.id === caseItem.id) renderAlgorithmLearningStatuses(caseItem, selectedAlgorithmIndex);
+                    renderCaseGrid();
+                    caseGrid.querySelector(`[data-case-id="${caseItem.id}"] .case-quick-status`)?.focus();
+                });
+                card.appendChild(quickStatus);
+            }
             caseGrid.appendChild(card);
         });
     }
