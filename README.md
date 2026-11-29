@@ -1,6 +1,6 @@
 # Cube Club
 
-Cube Club is a static 3×3 algorithm trainer with an interactive beginner tutorial.
+Cube Club is a static 3×3 algorithm trainer with an interactive beginner tutorial, a full-width introduction on the home screen, and four CFOP steps: Cross, F2L, OLL, and PLL.
 
 ## Run locally
 
@@ -13,6 +13,10 @@ python -m http.server 8000
 Then open `http://localhost:8000`.
 
 ## Algorithm sources
+
+The direct white-cross guide follows [J Perm's cross fundamentals](https://jperm.net/3x3/cfop/cross), the requirement to [match both edge colors](https://jperm.net/3x3), and [CubeSkills' bottom-cross advice](https://www.cubeskills.com/uploads/pdf/tutorials/optimising-the-beginners-method.pdf), checked on 29 November 2026. It includes four isolated playable setups, a bottom-view cross diagram, and the CubeSkills flipped-edge sequence `F' D R' D'`. These are teaching examples, not an exhaustive cross algorithm set or a solver for user-entered scrambles. The 119 F2L/OLL/PLL cases are unchanged.
+
+The 41 F2L cases use the numbering and algorithms from [Cube Resolver](https://www.cuberesolver.com/en/f2l), checked on 29 November 2026. They support 3D playback, custom algorithms, and learning progress. Case previews show the top, front, and right faces so lower-layer pieces remain visible. Each setup preserves the white cross and the other solved pairs.
 
 Each of the 57 OLL and 21 PLL cases has three built-in choices: J Perm's main algorithm and two distinct alternatives selected by descending SpeedCubeDB community votes. A custom algorithm, when present, is option 1; the built-in choices follow it.
 

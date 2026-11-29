@@ -110,7 +110,57 @@
         throw new Error(`Expected 57 J Perm OLL cases, found ${ollCaseIds.length}.`);
     }
 
+    // Case numbering and moves from https://www.cuberesolver.com/en/f2l.
+    const f2lAlgorithms = [
+        "U R U' R'", "y' U' R' U R", "y' R' U' R", "R U R'",
+        "U' R U' R' U y' R' U' R", "U' R U R' U R U R'",
+        "U' R U2 R' U y' R' U' R", "R' U2 R2 U R2 U R",
+        "y' U R' U R U' R' U' R", "U' R U' R' U R U R'",
+        "U' R U R' U2 R U' R'", "y' U R' U' R U2 R' U R",
+        "U' R U2 R' U2 R U' R'", "y' U R' U2 R U2 R' U R",
+        "U R U2 R' U R U' R'", "y' U' R' U2 R U' R' U R",
+        "U2 R U R' U R U' R'", "y' U2 R' U' R U' R' U R",
+        "y' R' U R U2 y R U R'", "R U' R' U2 y' R' U' R",
+        "R U2 R' U' R U R'", "y' R' U2 R U R' U' R",
+        "U R U' R' U' R U' R' U R U' R'", "y' U' R' U R U R' U R U' R' U R",
+        "U' F' R U R' U' R' F R", "U R U' R' U' F' U F",
+        "R U' R' U R U' R'", "y' R' U R U' R' U R",
+        "y' R' U' R U R' U' R", "R U R' U' R U R'",
+        "U' R' F R F' R U' R'", "U R U' R' U R U' R' U R U' R'",
+        "U' R U' R' U2 R U' R'", "U R U R' U2 R U R'",
+        "U' R U R' d R' U' R", "U F' U' F U' R U R'",
+        "R U' R' d R' U2 R U2 R' U R", "R U' R' U' R U R' U2 R U' R'",
+        "R U' R' U R U2 R' U R U' R'", "F' U F U2 R U R' U R U' R'",
+        "R U R' U' R U' R' U2 y' R' U' R"
+    ];
     const cases = [
+        // Isolated teaching setups, prepared by reversing each example solution.
+        // The flipped-edge sequence follows CubeSkills' bottom-cross example.
+        ...[
+            { id: "top", name: "White facing up", moves: "F2",
+                description: "Keep the white center on the bottom. The white-green edge is at the top-front with white facing up and green facing the green center. F2 inserts it directly into the bottom-front slot.",
+                recognition: "Find white on top and green on the front of the top-front edge. The other three cross edges are already solved." },
+            { id: "middle", name: "An edge in the middle", moves: "R'",
+                description: "Keep white on the bottom and green in front. The white-red edge is in the middle layer. Follow it during R': the white sticker turns down and red matches the right center.",
+                recognition: "Find the white-red edge in the middle layer. Watch the right face turn it into the bottom-right slot." },
+            { id: "flipped", name: "Fix a flipped edge", moves: "F' D R' D'",
+                description: "The bottom-front white-green edge is flipped. With green in front and white on the bottom, F' D R' D' flips it into place and restores the other three cross edges.",
+                recognition: "The white-green edge is in its correct bottom-front position, but its white sticker faces front instead of down." },
+            { id: "plan", name: "Plan a complete cross", moves: "B2 R F2 U' L2",
+                description: "This is a fixed practice setup. Follow the four white edges through B2 R F2 U' L2. Pause before each move to predict where the next white edge will go. The goal is the white cross with matching side colors; solving corners is not required.",
+                recognition: "Track all four white edges. Play slowly, then reload and try predicting the full sequence before starting." }
+        ].map((example, index) => ({
+            ...example, id: `cross-${example.id}`, category: "CROSS",
+            kicker: `Direct cross · example ${index + 1}`,
+            solutions: [{ moves: example.moves }]
+        })),
+        ...f2lAlgorithms.map((moves, index) => ({
+            id: `f2l-${index + 1}`, category: "F2L", name: `F2L ${index + 1}`,
+            kicker: `Pair and insert · case ${index + 1}`,
+            description: "Solve a corner and its matching edge together while preserving the cross and the other solved pairs.",
+            recognition: "Find the white corner and its matching edge. Compare their positions and sticker colors with the 3D preview.",
+            solutions: [{ moves, source: "Cube Resolver", sourceUrl: "https://www.cuberesolver.com/en/f2l" }]
+        })),
         ...ollCaseIds.map((id, index) => ({
             id,
             category: "OLL",
@@ -136,7 +186,7 @@
     const cubeStatus = document.getElementById("cube-status");
     const moveQueue = [];
     let busy = false;
-    let activeCategory = "PLL";
+    let activeCategory = "CROSS";
     let selectedCase = null;
     let selectedAlgorithmIndex = 0;
     let activeAlgorithmSequence = "";
@@ -347,7 +397,8 @@
             if (activeTutorialHighlight?.centerIds?.includes(cubie.id)) {
                 sticker.classList.add("tutorial-highlight-center");
             }
-            sticker.style.backgroundColor = color;
+            sticker.style.backgroundColor = !tutorialMode && selectedCase?.category === "CROSS"
+                ? getCrossPieceColor(cubie, color) : color;
             sticker.setAttribute("aria-hidden", "true");
             cubie.element.appendChild(sticker);
         }
@@ -379,6 +430,8 @@
     }
 
     function createCasePatternGrid(caseItem, state) {
+        if (caseItem.category === "CROSS") return createCrossPreview(state);
+        if (caseItem.category === "F2L") return createF2lPreview(state);
         const isPll = caseItem.category === "PLL";
         const grid = document.createElement("div");
         grid.className = "case-pattern-grid";
@@ -423,6 +476,71 @@
             }
         }
         return grid;
+    }
+
+    function getCrossPieceColor(piece, color) {
+        const colors = Object.values(piece.stickers);
+        const isCenter = colors.length === 1;
+        const isWhiteEdge = colors.length === 2 && colors.includes(faces.D.color);
+        return isCenter || isWhiteEdge ? color : "#202220";
+    }
+
+    function createCrossPreview(state) {
+        const grid = document.createElement("div");
+        grid.className = "case-pattern-grid";
+        for (let row = 0; row < 5; row++) {
+            for (let column = 0; column < 5; column++) {
+                let face, faceRow, faceColumn;
+                if (row >= 1 && row <= 3 && column >= 1 && column <= 3) {
+                    face = "D"; faceRow = row - 1; faceColumn = column - 1;
+                } else if (row === 0 && column >= 1 && column <= 3) {
+                    face = "F"; faceRow = 2; faceColumn = column - 1;
+                } else if (row === 4 && column >= 1 && column <= 3) {
+                    face = "B"; faceRow = 2; faceColumn = 3 - column;
+                } else if (column === 0 && row >= 1 && row <= 3) {
+                    face = "L"; faceRow = 2; faceColumn = 3 - row;
+                } else if (column === 4 && row >= 1 && row <= 3) {
+                    face = "R"; faceRow = 2; faceColumn = row - 1;
+                }
+                const cell = document.createElement("i");
+                cell.className = face ? "case-pattern-sticker" : "case-pattern-blank";
+                if (face) {
+                    const color = colorAtFacelet(state, face, faceRow, faceColumn);
+                    const position = positionForFacelet(face, faceRow, faceColumn);
+                    const piece = state.find(item => item.x === position.x && item.y === position.y && item.z === position.z);
+                    cell.style.backgroundColor = piece ? getCrossPieceColor(piece, color) : "#202220";
+                }
+                grid.appendChild(cell);
+            }
+        }
+        return grid;
+    }
+
+    function createF2lPreview(state) {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", "0 0 120 126");
+        svg.classList.add("f2l-cube-preview");
+        const planes = {
+            U: [[60, 5], [17, 9], [-17, 9]],
+            F: [[9, 32], [17, 9], [0, 20]],
+            R: [[60, 59], [17, -9], [0, 20]]
+        };
+        for (const [face, [origin, across, down]] of Object.entries(planes)) {
+            for (let row = 0; row < 3; row++) {
+                for (let column = 0; column < 3; column++) {
+                    const polygon = document.createElementNS(ns, "polygon");
+                    polygon.setAttribute("points", [[0, 0], [1, 0], [1, 1], [0, 1]].map(([x, y]) =>
+                        `${origin[0] + (column + x) * across[0] + (row + y) * down[0]},${origin[1] + (column + x) * across[1] + (row + y) * down[1]}`).join(" "));
+                    polygon.setAttribute("fill", colorAtFacelet(state, face, row, column));
+                    polygon.setAttribute("stroke", "#111313");
+                    polygon.setAttribute("stroke-width", "2");
+                    polygon.setAttribute("stroke-linejoin", "round");
+                    svg.appendChild(polygon);
+                }
+            }
+        }
+        return svg;
     }
 
     function getCasePreviewState(caseItem, solutionIndex = 0) {
@@ -639,8 +757,8 @@
         const learningState = getAlgorithmLearningState(caseItem, selectedSolutionIndex);
         const turnCount = solution.moves.trim().split(/\s+/).length;
         const optionLabel = caseItem.solutions.length > 1
-            ? `Option ${selectedSolutionIndex + 1} · ${turnCount} turns`
-            : `${turnCount} turns`;
+            ? `Option ${selectedSolutionIndex + 1} · ${turnCount} ${turnCount === 1 ? "turn" : "turns"}`
+            : `${turnCount} ${turnCount === 1 ? "turn" : "turns"}`;
         const button = document.createElement("button");
         button.type = "button";
         button.className = `algorithm-status-button ${learningState.className}`;
@@ -723,6 +841,22 @@
         const isPll = category === "PLL";
         const caseItem = selectedCase || { category: "OLL" };
         const diagram = document.getElementById("case-pattern-diagram");
+        if (category === "CROSS") {
+            diagram.className = "case-pattern-diagram cross";
+            diagram.setAttribute("aria-label", "White cross viewed from below, front side at the top of the diagram");
+            document.getElementById("case-view-title").textContent = "Cross · bottom view";
+            document.getElementById("case-view-subtitle").textContent = "Front at top · white edges + side colors";
+            diagram.replaceChildren(createCrossPreview(cubies));
+            return;
+        }
+        if (category === "F2L") {
+            diagram.className = "case-pattern-diagram f2l";
+            diagram.setAttribute("aria-label", "F2L cube showing the top, front and right sticker colors");
+            document.getElementById("case-view-title").textContent = "F2L · three-face view";
+            document.getElementById("case-view-subtitle").textContent = "Pair recognition";
+            diagram.replaceChildren(createF2lPreview(cubies));
+            return;
+        }
         diagram.className = `case-pattern-diagram ${isPll ? "pll" : "oll"}`;
         diagram.setAttribute("aria-label", isPll
             ? "Top-down PLL view with side colors and piece permutation arrows"
@@ -993,7 +1127,7 @@
             option.value = String(index);
             const turnCount = getPreparedCase(caseItem, index).algorithm.trim().split(/\s+/).length;
             const solution = caseItem.solutions[index];
-            option.textContent = `${turnCount} turns · option ${index + 1}${solution.isCustom ? " · Custom" : ""}`;
+            option.textContent = `${turnCount} ${turnCount === 1 ? "turn" : "turns"} · option ${index + 1}${solution.isCustom ? " · Custom" : ""}`;
             algorithmChoice.appendChild(option);
         });
         algorithmChoice.value = String(solutionIndex);
@@ -1093,6 +1227,7 @@
     }
 
     function getAlgorithmStartingView(sequence, caseItem = null, solutionIndex = 0) {
+        if (caseItem?.category === "CROSS") return { x: 28, y: -34, z: 0, label: "bottom + front + right" };
         if (caseItem && ["pll-ua", "pll-ub"].includes(caseItem.id)) {
             const state = getPreparedCase(caseItem, solutionIndex).state;
             const bars = ["F", "R", "B", "L"].filter(face => {
@@ -2200,13 +2335,6 @@
             document.getElementById("tutorial-demo-description").textContent = `${middlePlan.placedCount} of 4 middle edges solved. Next: the ${names} edge. Play this insertion to solve only this edge; the next pair will be highlighted afterward.`;
         }
         document.getElementById("tutorial-demo-tip").textContent = step.tip;
-        const reference = step.reference;
-        document.getElementById("tutorial-reference-note").textContent = reference.note;
-        document.getElementById("tutorial-reference-moves").textContent = reference.moves || "";
-        document.getElementById("tutorial-reference-algorithm").hidden = !reference.moves;
-        const referenceLink = document.getElementById("tutorial-reference-link");
-        referenceLink.href = reference.url;
-        referenceLink.textContent = `${reference.label} ↗`;
         document.getElementById("tutorial-demo-moves").textContent = tutorialMoveTokens.join(" ").replace(/'/g, "′");
         document.getElementById("tutorial-demo-move-label").textContent = middlePlan ? "Moves for this edge pair" : "Moves for this step";
         document.getElementById("tutorial-previous").disabled = activeBeginnerStep === 0;
@@ -2305,7 +2433,7 @@
             const algorithm = document.createElement("code");
             algorithm.className = "case-card-alg";
             const turnCount = getPreparedCase(caseItem).algorithm.trim().split(/\s+/).length;
-            algorithm.textContent = `${turnCount} turns`;
+            algorithm.textContent = `${turnCount} ${turnCount === 1 ? "turn" : "turns"}`;
             const completion = document.createElement("span");
             completion.className = "case-card-completion";
             completion.textContent = learningStatus === "known" ? "Solved · Know one solution" : "Learning";
@@ -2321,6 +2449,15 @@
 
     function setCategory(category) {
         activeCategory = category;
+        const stageCopy = {
+            CROSS: ["Step 1 · Build the white cross", "Solve directly around the white center on the bottom. Match both colors of every white edge, then move on to F2L."],
+            F2L: ["Step 2 · First two layers", "Pair a white corner with its matching edge, then insert them together. Start slowly and look for your next pair as you finish the current one."],
+            OLL: ["Step 3 · Orient the last layer", "Match the yellow pattern, then orient the last layer without disturbing your solved first two layers."],
+            PLL: ["Step 4 · Permute the last layer", "Recognize the side-color pattern and move the final pieces into place to finish your solve."]
+        };
+        document.getElementById("cfop-stage-title").textContent = stageCopy[category][0];
+        document.getElementById("cfop-stage-copy").textContent = stageCopy[category][1];
+        document.getElementById("cross-guide").hidden = category !== "CROSS";
         document.querySelectorAll(".case-tab").forEach(tab => {
             const isActive = tab.dataset.category === category;
             tab.classList.toggle("active", isActive);
@@ -2333,8 +2470,26 @@
     }
 
     document.querySelectorAll(".case-tab").forEach(tab => {
-        tab.addEventListener("click", () => setCategory(tab.dataset.category));
+        tab.addEventListener("click", () => { window.location.hash = `cfop/${tab.dataset.category.toLowerCase()}`; });
     });
+    function showPage() {
+        const route = window.location.hash.slice(1).toLowerCase();
+        const isCfop = route.startsWith("cfop") || ["case-library", "algorithms"].includes(route);
+        document.getElementById("home").hidden = isCfop;
+        document.getElementById("case-library").hidden = !isCfop;
+        document.querySelectorAll("[data-nav]").forEach(link => {
+            if (link.dataset.nav === (isCfop ? "cfop" : "home")) link.setAttribute("aria-current", "page");
+            else link.removeAttribute("aria-current");
+        });
+        if (isCfop) {
+            const requested = route.split("/")[1]?.toUpperCase();
+            setCategory(["CROSS", "F2L", "OLL", "PLL"].includes(requested) ? requested : activeCategory);
+        }
+        window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    }
+    window.addEventListener("hashchange", showPage);
+    document.getElementById("cross-goal-preview").replaceChildren(createCrossPreview(createSolvedCubeState()));
+    document.getElementById("home-beginner").addEventListener("click", openBeginnerDemo);
     document.getElementById("algorithm-choice").addEventListener("change", event => {
         const solutionIndex = Number(event.currentTarget.value);
         if (selectedCase && Number.isInteger(solutionIndex) && selectedCase.solutions[solutionIndex]) {
@@ -2475,7 +2630,8 @@
     makeCube();
     renderBeginnerStepList();
     renderCaseGrid();
-    loadCase(cases.find(caseItem => caseItem.id === "pll-aa"));
+    loadCase(cases.find(caseItem => caseItem.id === "cross-top"));
+    showPage();
     const account = window.CUBE_CLUB_ACCOUNT;
     if (account && typeof account.onSessionChange === "function") {
         account.onSessionChange(handleAccountSessionChange);
