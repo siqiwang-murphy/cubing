@@ -2,6 +2,8 @@
 
 Cube Club is a static 3×3 algorithm trainer with an interactive beginner tutorial, a full-width introduction on the home screen, and four CFOP steps: Cross, F2L, OLL, and PLL.
 
+The beginner tutorial has its own `#beginner` page with the same step-by-step cube controls. Algorithm cards have a quick learning-status button: start learning, mark learned, then reset. Marking a case learned records a known solution using the same local/account progress storage as the animation dialog.
+
 ## Run locally
 
 Serve this folder over HTTP rather than opening `index.html` directly, so Supabase authentication can use a valid site origin. For example, with Python installed:
@@ -14,7 +16,7 @@ Then open `http://localhost:8000`.
 
 ## Algorithm sources
 
-The direct white-cross guide follows [J Perm's cross fundamentals](https://jperm.net/3x3/cfop/cross), the requirement to [match both edge colors](https://jperm.net/3x3), and [CubeSkills' bottom-cross advice](https://www.cubeskills.com/uploads/pdf/tutorials/optimising-the-beginners-method.pdf), checked on 29 November 2026. It includes four isolated playable setups, a bottom-view cross diagram, and the CubeSkills flipped-edge sequence `F' D R' D'`. These are teaching examples, not an exhaustive cross algorithm set or a solver for user-entered scrambles. The 119 F2L/OLL/PLL cases are unchanged.
+Cross opens directly to four animated example setups, without lesson text. The examples follow [J Perm's cross fundamentals](https://jperm.net/3x3/cfop/cross) and [CubeSkills' bottom-cross advice](https://www.cubeskills.com/uploads/pdf/tutorials/optimising-the-beginners-method.pdf), checked on 29 November 2026, including the flipped-edge sequence `F' D R' D'`. They are fixed setups, not an exhaustive cross algorithm set or a solver for user-entered scrambles. The 119 F2L/OLL/PLL cases are unchanged.
 
 The 41 F2L cases use the numbering and algorithms from [Cube Resolver](https://www.cuberesolver.com/en/f2l), checked on 29 November 2026. They support 3D playback, custom algorithms, and learning progress. Case previews show the top, front, and right faces so lower-layer pieces remain visible. Each setup preserves the white cross and the other solved pairs.
 

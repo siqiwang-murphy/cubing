@@ -186,6 +186,7 @@
     const cubeStatus = document.getElementById("cube-status");
     const moveQueue = [];
     let busy = false;
+    let playbackGeneration = 0;
     let activeCategory = "CROSS";
     let selectedCase = null;
     let selectedAlgorithmIndex = 0;
@@ -398,7 +399,7 @@
                 sticker.classList.add("tutorial-highlight-center");
             }
             sticker.style.backgroundColor = !tutorialMode && selectedCase?.category === "CROSS"
-                ? getCrossPieceColor(cubie, color) : color;
+                ? getCrossPieceColor(color) : color;
             sticker.setAttribute("aria-hidden", "true");
             cubie.element.appendChild(sticker);
         }
@@ -478,11 +479,8 @@
         return grid;
     }
 
-    function getCrossPieceColor(piece, color) {
-        const colors = Object.values(piece.stickers);
-        const isCenter = colors.length === 1;
-        const isWhiteEdge = colors.length === 2 && colors.includes(faces.D.color);
-        return isCenter || isWhiteEdge ? color : "#202220";
+    function getCrossPieceColor(color) {
+        return color === faces.D.color ? color : "#202220";
     }
 
     function createCrossPreview(state) {
@@ -506,9 +504,7 @@
                 cell.className = face ? "case-pattern-sticker" : "case-pattern-blank";
                 if (face) {
                     const color = colorAtFacelet(state, face, faceRow, faceColumn);
-                    const position = positionForFacelet(face, faceRow, faceColumn);
-                    const piece = state.find(item => item.x === position.x && item.y === position.y && item.z === position.z);
-                    cell.style.backgroundColor = piece ? getCrossPieceColor(piece, color) : "#202220";
+                    cell.style.backgroundColor = getCrossPieceColor(color);
                 }
                 grid.appendChild(cell);
             }
@@ -620,6 +616,7 @@
     function renderAccountProgressMessage() {
         const statusMessage = document.getElementById("algorithm-status-message");
         statusMessage.textContent = accountProgressMessage || algorithmLearningStorageMessage;
+        document.getElementById("case-progress-message").textContent = statusMessage.textContent;
     }
 
     function saveAccountProgress() {
@@ -750,6 +747,25 @@
         return isLearning ? "learning" : "not-seen";
     }
 
+    function saveAlgorithmLearningState(caseItem, solutionIndex, statusId) {
+        const learningKey = getAlgorithmLearningKey(caseItem, solutionIndex);
+        algorithmLearningStatuses[learningKey] = statusId;
+        if (accountProgressUserId) {
+            if (!accountProgressReady) pendingAccountStatusChanges[learningKey] = statusId;
+            saveAccountProgress();
+        } else {
+            guestAlgorithmLearningStatuses = { ...algorithmLearningStatuses };
+            try {
+                window.localStorage.setItem(algorithmLearningStorageKey, JSON.stringify(algorithmLearningStatuses));
+                algorithmLearningStorageMessage = "";
+            } catch (error) {
+                console.error("Could not save algorithm learning status.", error);
+                algorithmLearningStorageMessage = "Could not save this status in the browser.";
+            }
+        }
+        renderAccountProgressMessage();
+    }
+
     function renderAlgorithmLearningStatuses(caseItem, selectedSolutionIndex) {
         const container = document.getElementById("algorithm-status-list");
         container.replaceChildren();
@@ -769,21 +785,7 @@
         button.addEventListener("click", () => {
             const currentIndex = algorithmLearningStates.findIndex(state => state.id === learningState.id);
             const nextState = algorithmLearningStates[(currentIndex + 1) % algorithmLearningStates.length];
-            const learningKey = getAlgorithmLearningKey(caseItem, selectedSolutionIndex);
-            algorithmLearningStatuses[learningKey] = nextState.id;
-            if (accountProgressUserId) {
-                if (!accountProgressReady) pendingAccountStatusChanges[learningKey] = nextState.id;
-                saveAccountProgress();
-            } else {
-                try {
-                    window.localStorage.setItem(algorithmLearningStorageKey, JSON.stringify(algorithmLearningStatuses));
-                    guestAlgorithmLearningStatuses = { ...algorithmLearningStatuses };
-                    algorithmLearningStorageMessage = "";
-                } catch (error) {
-                    console.error("Could not save algorithm learning status.", error);
-                    algorithmLearningStorageMessage = "Could not save this status in the browser.";
-                }
-            }
+            saveAlgorithmLearningState(caseItem, selectedSolutionIndex, nextState.id);
             renderAlgorithmLearningStatuses(caseItem, selectedSolutionIndex);
             renderCaseGrid();
             container.querySelector(`[data-solution-index="${selectedSolutionIndex}"]`).focus();
@@ -845,7 +847,7 @@
             diagram.className = "case-pattern-diagram cross";
             diagram.setAttribute("aria-label", "White cross viewed from below, front side at the top of the diagram");
             document.getElementById("case-view-title").textContent = "Cross · bottom view";
-            document.getElementById("case-view-subtitle").textContent = "Front at top · white edges + side colors";
+            document.getElementById("case-view-subtitle").textContent = "Front at top · white cross on black";
             diagram.replaceChildren(createCrossPreview(cubies));
             return;
         }
@@ -1272,6 +1274,7 @@
     }
 
     function loadCase(caseItem, solutionIndex = 0) {
+        if (tutorialMode) return;
         moveQueue.length = 0;
         if (!caseItem.solutions[solutionIndex]) {
             throw new Error(`Unknown solution ${solutionIndex} for ${caseItem.id}.`);
@@ -1284,6 +1287,7 @@
         }
         pendingCase = null;
         selectedCase = caseItem;
+        document.getElementById("cube-workspace").classList.toggle("cross-mode", caseItem.category === "CROSS");
         selectedAlgorithmIndex = solutionIndex;
         cubeRoot.replaceChildren();
         makeCube();
@@ -1396,6 +1400,7 @@
 
     function processQueue() {
         if (busy || moveQueue.length === 0) return;
+        const generation = playbackGeneration;
         busy = true;
         updateTutorialMoveControls();
         const token = moveQueue.shift();
@@ -1422,6 +1427,7 @@
         cubeStatus.textContent = `Turning ${token.replace("'", "′")}`;
         const duration = matchMedia("(prefers-reduced-motion: reduce)").matches ? 220 : 520;
         window.setTimeout(() => {
+            if (generation !== playbackGeneration) return;
             selected.forEach(cubie => {
                 rotateCubie(cubie, move);
                 cubeRoot.appendChild(cubie.element);
@@ -1441,6 +1447,7 @@
                 const gap = getMoveDelay();
                 cubeStatus.textContent = gap > 0 ? `Next move in ${gap} ms` : "Next move";
                 window.setTimeout(() => {
+                    if (generation !== playbackGeneration) return;
                     busy = false;
                     if (pendingCase) {
                         const nextCase = pendingCase;
@@ -2376,15 +2383,52 @@
     }
 
     function openBeginnerDemo() {
+        window.location.hash = "beginner";
+    }
+
+    function stopPlayback() {
+        playbackGeneration++;
+        moveQueue.length = 0;
+        pendingCase = null;
+        busy = false;
+        isPlayingAlgorithm = false;
+        isPlayingBeginnerStage = false;
+        isPlayingTutorialPlayback = false;
+        preserveCompletedTutorialMoves = false;
+        tutorialHighlightSegments = [];
+        activeTutorialHighlight = null;
+        if (cornerLoopTimer !== null) window.clearTimeout(cornerLoopTimer);
+        cornerLoopTimer = null;
+    }
+
+    function enterBeginnerPage() {
+        if (tutorialMode) return;
+        stopPlayback();
+        if (caseDialog.open) caseDialog.close();
         tutorialMode = true;
-        document.querySelector(".workspace").classList.add("tutorial-mode");
+        const workspace = document.getElementById("cube-workspace");
+        document.getElementById("beginner-workspace").appendChild(workspace);
+        workspace.classList.remove("cross-mode");
+        workspace.classList.add("tutorial-mode");
         document.getElementById("tutorial-cube-guide").hidden = false;
         document.getElementById("case-dialog-title").textContent = "Beginner tutorial";
         document.getElementById("cube-title").textContent = "Beginner tutorial cube";
         document.getElementById("cube-workspace").setAttribute("aria-label", "Beginner tutorial and 3D cube");
-        caseDialog.setAttribute("aria-label", "Beginner tutorial and 3D cube");
-        caseDialog.showModal();
         startBeginnerTutorial(true);
+    }
+
+    function leaveBeginnerPage() {
+        if (!tutorialMode) return;
+        stopPlayback();
+        tutorialMode = false;
+        const workspace = document.getElementById("cube-workspace");
+        workspace.classList.remove("tutorial-mode");
+        caseDialog.appendChild(workspace);
+        document.getElementById("tutorial-cube-guide").hidden = true;
+        document.getElementById("case-dialog-title").textContent = "Case and cube";
+        document.getElementById("cube-title").textContent = "Case on the cube";
+        workspace.setAttribute("aria-label", "Algorithm case and 3D cube");
+        if (selectedCase) loadCase(selectedCase, selectedAlgorithmIndex);
     }
 
     function scrambleBeginnerDaisyDemo() {
@@ -2393,6 +2437,7 @@
 
     function renderCaseGrid() {
         const query = document.getElementById("case-search").value.trim().toLowerCase();
+        caseGrid.dataset.category = activeCategory;
         const visibleCases = cases.filter(caseItem => {
             const solutionText = caseItem.solutions.map(solution => solution.moves).join(" ");
             const text = `${caseItem.name} ${caseItem.kicker} ${caseItem.description} ${solutionText}`.toLowerCase();
@@ -2407,12 +2452,15 @@
             return;
         }
         visibleCases.forEach(caseItem => {
-            const card = document.createElement("button");
+            const card = document.createElement("article");
             const learningStatus = getCaseLearningStatus(caseItem);
             card.className = `case-card${learningStatus === "known" ? " is-solved" : learningStatus === "learning" ? " is-learning" : ""}`;
-            card.type = "button";
             card.dataset.caseId = caseItem.id;
-            card.setAttribute("aria-pressed", String(selectedCase !== null && selectedCase.id === caseItem.id));
+            card.classList.toggle("is-selected", selectedCase !== null && selectedCase.id === caseItem.id);
+            const openButton = document.createElement("button");
+            openButton.type = "button";
+            openButton.className = "case-card-open";
+            openButton.setAttribute("aria-label", `Open ${caseItem.name} animation`);
 
             const meta = document.createElement("span");
             meta.className = "case-card-meta";
@@ -2433,16 +2481,38 @@
             const algorithm = document.createElement("code");
             algorithm.className = "case-card-alg";
             const turnCount = getPreparedCase(caseItem).algorithm.trim().split(/\s+/).length;
-            algorithm.textContent = `${turnCount} ${turnCount === 1 ? "turn" : "turns"}`;
+            algorithm.textContent = caseItem.category === "CROSS"
+                ? caseItem.solutions[0].moves : `${turnCount} ${turnCount === 1 ? "turn" : "turns"}`;
             const completion = document.createElement("span");
             completion.className = "case-card-completion";
             completion.textContent = learningStatus === "known" ? "Solved · Know one solution" : "Learning";
             completion.hidden = learningStatus === "not-seen";
-            card.append(meta, titleRow, pattern, algorithm, completion);
-            card.addEventListener("click", () => {
+            openButton.append(meta, titleRow);
+            if (caseItem.category !== "CROSS") openButton.appendChild(pattern);
+            openButton.append(algorithm, completion);
+            openButton.addEventListener("click", () => {
                 loadCase(caseItem);
                 caseDialog.showModal();
             });
+            const quickStatus = document.createElement("button");
+            quickStatus.type = "button";
+            quickStatus.className = `case-quick-status ${learningStatus}`;
+            quickStatus.textContent = learningStatus === "known" ? "✓ Learned" : learningStatus === "learning" ? "Mark learned" : "+ Learn alg";
+            const action = learningStatus === "known" ? "Reset learning status" : learningStatus === "learning" ? "Mark learned" : "Start learning";
+            quickStatus.setAttribute("aria-label", `${action}: ${caseItem.name}`);
+            quickStatus.title = action;
+            quickStatus.addEventListener("click", () => {
+                if (learningStatus === "known") {
+                    caseItem.solutions.forEach((_, index) => saveAlgorithmLearningState(caseItem, index, "not-seen"));
+                } else {
+                    const learningIndex = caseItem.solutions.findIndex((_, index) => getAlgorithmLearningState(caseItem, index).id === "learning");
+                    saveAlgorithmLearningState(caseItem, learningIndex < 0 ? 0 : learningIndex, learningStatus === "learning" ? "known" : "learning");
+                }
+                if (selectedCase?.id === caseItem.id) renderAlgorithmLearningStatuses(caseItem, selectedAlgorithmIndex);
+                renderCaseGrid();
+                caseGrid.querySelector(`[data-case-id="${caseItem.id}"] .case-quick-status`)?.focus();
+            });
+            card.append(openButton, quickStatus);
             caseGrid.appendChild(card);
         });
     }
@@ -2450,14 +2520,14 @@
     function setCategory(category) {
         activeCategory = category;
         const stageCopy = {
-            CROSS: ["Step 1 · Build the white cross", "Solve directly around the white center on the bottom. Match both colors of every white edge, then move on to F2L."],
+            CROSS: ["Step 1 · Cross", ""],
             F2L: ["Step 2 · First two layers", "Pair a white corner with its matching edge, then insert them together. Start slowly and look for your next pair as you finish the current one."],
             OLL: ["Step 3 · Orient the last layer", "Match the yellow pattern, then orient the last layer without disturbing your solved first two layers."],
             PLL: ["Step 4 · Permute the last layer", "Recognize the side-color pattern and move the final pieces into place to finish your solve."]
         };
         document.getElementById("cfop-stage-title").textContent = stageCopy[category][0];
         document.getElementById("cfop-stage-copy").textContent = stageCopy[category][1];
-        document.getElementById("cross-guide").hidden = category !== "CROSS";
+        document.getElementById("cfop-stage-copy").hidden = category === "CROSS";
         document.querySelectorAll(".case-tab").forEach(tab => {
             const isActive = tab.dataset.category === category;
             tab.classList.toggle("active", isActive);
@@ -2474,13 +2544,17 @@
     });
     function showPage() {
         const route = window.location.hash.slice(1).toLowerCase();
+        const isBeginner = route === "beginner";
         const isCfop = route.startsWith("cfop") || ["case-library", "algorithms"].includes(route);
-        document.getElementById("home").hidden = isCfop;
+        if (!isBeginner) leaveBeginnerPage();
+        document.getElementById("home").hidden = isCfop || isBeginner;
         document.getElementById("case-library").hidden = !isCfop;
+        document.getElementById("beginner-page").hidden = !isBeginner;
         document.querySelectorAll("[data-nav]").forEach(link => {
-            if (link.dataset.nav === (isCfop ? "cfop" : "home")) link.setAttribute("aria-current", "page");
+            if (link.dataset.nav === (isBeginner ? "beginner" : isCfop ? "cfop" : "home")) link.setAttribute("aria-current", "page");
             else link.removeAttribute("aria-current");
         });
+        if (isBeginner) enterBeginnerPage();
         if (isCfop) {
             const requested = route.split("/")[1]?.toUpperCase();
             setCategory(["CROSS", "F2L", "OLL", "PLL"].includes(requested) ? requested : activeCategory);
@@ -2488,7 +2562,6 @@
         window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     }
     window.addEventListener("hashchange", showPage);
-    document.getElementById("cross-goal-preview").replaceChildren(createCrossPreview(createSolvedCubeState()));
     document.getElementById("home-beginner").addEventListener("click", openBeginnerDemo);
     document.getElementById("algorithm-choice").addEventListener("change", event => {
         const solutionIndex = Number(event.currentTarget.value);
@@ -2539,28 +2612,6 @@
     document.getElementById("tutorial-move-next").addEventListener("click", () => stepTutorialMove(1));
     document.getElementById("tutorial-reset").addEventListener("click", () => startBeginnerTutorial(false));
     document.getElementById("tutorial-scramble").addEventListener("click", scrambleBeginnerDaisyDemo);
-    caseDialog.addEventListener("close", () => {
-        if (!tutorialMode) return;
-        tutorialMode = false;
-        isPlayingBeginnerStage = false;
-        isPlayingTutorialPlayback = false;
-        preserveCompletedTutorialMoves = false;
-        tutorialHighlightSegments = [];
-        activeTutorialHighlight = null;
-        document.querySelector(".workspace").classList.remove("tutorial-mode");
-        document.getElementById("tutorial-cube-guide").hidden = true;
-        document.getElementById("case-dialog-title").textContent = "Case and cube";
-        document.getElementById("cube-title").textContent = "Case on the cube";
-        document.getElementById("cube-workspace").setAttribute("aria-label", "Algorithm case and 3D cube");
-        caseDialog.setAttribute("aria-label", "Algorithm case and 3D cube");
-        if (selectedCase && busy) {
-            moveQueue.length = 0;
-            pendingCase = selectedCase;
-            pendingAlgorithmIndex = selectedAlgorithmIndex;
-        } else if (selectedCase) {
-            loadCase(selectedCase, selectedAlgorithmIndex);
-        }
-    });
     document.querySelectorAll(".move-button").forEach(button => button.addEventListener("click", () => {
         if (tutorialMode) {
             isPlayingBeginnerStage = true;

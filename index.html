@@ -16,7 +16,7 @@
         </a>
         <nav class="header-right" aria-label="Main navigation">
             <a href="#home" data-nav="home">Home</a>
-            <button class="header-link" id="open-beginner-tutorial" type="button">Beginner tutorial</button>
+            <a class="header-link" id="open-beginner-tutorial" href="#beginner" data-nav="beginner">Beginner tutorial</a>
             <a class="level-pill" href="#cfop" data-nav="cfop">CFOP</a>
             <button class="button secondary account-nav-button" id="open-account" type="button">Create account</button>
         </nav>
@@ -43,6 +43,11 @@
                 <a class="home-path oll-path" href="#cfop/oll"><span class="path-number">STEP 3</span><div><h2>OLL</h2><span class="path-arrow" aria-hidden="true">↗</span></div><p>Recognize the pattern and turn the entire top face yellow.</p><span class="path-footer">Orient last layer <strong>57 cases</strong></span></a>
                 <a class="home-path pll-path" href="#cfop/pll"><span class="path-number">STEP 4</span><div><h2>PLL</h2><span class="path-arrow" aria-hidden="true">↗</span></div><p>Put the final pieces in their places. Bring the whole cube home.</p><span class="path-footer">Permute last layer <strong>21 cases</strong></span></a>
             </div>
+        </section>
+
+        <section class="beginner-page" id="beginner-page" aria-labelledby="beginner-page-title" hidden>
+            <div class="section-heading"><div><p class="eyebrow">Your first solve</p><h1 id="beginner-page-title">Beginner tutorial.</h1></div><p>Follow each step on the 3D cube. Play a solution, or move forward and back one turn at a time.</p></div>
+            <div id="beginner-workspace"></div>
         </section>
 
         <dialog class="case-dialog" id="case-dialog" aria-label="Algorithm case and 3D cube">
@@ -266,18 +271,8 @@
                 </label>
             </div>
             <div class="cfop-stage-intro"><div><h2 id="cfop-stage-title">First two layers</h2><p id="cfop-stage-copy">Pair a white corner with its matching edge, then insert them together. Start slowly and look for your next pair as you finish the current one.</p></div></div>
-            <section class="cross-guide" id="cross-guide" aria-labelledby="cross-guide-title" hidden>
-                <div class="cross-guide-heading"><div><p class="eyebrow">Direct white cross</p><h2 id="cross-guide-title">Four edges. Both colors.</h2><p>Hold white on the bottom and yellow on top. Solve the four white edges around the white center directly; you can skip the daisy. Corners do not matter yet.</p><p>Only centers and the four white edge pieces keep their colors. Other edges and corners are near-black so you can focus on the cross.</p></div><div class="cross-goal"><div id="cross-goal-preview" role="img" aria-label="Solved white cross viewed from below, with colored centers and white edge pieces; other pieces are near-black"></div><small>Goal · bottom view<br>Front is at the top of this diagram</small></div></div>
-                <ol class="cross-instructions">
-                    <li><strong>Find a white edge</strong><p>An edge has two stickers. Its other color tells you which side center it belongs beside. A white-green edge belongs between the white and green centers.</p></li>
-                    <li><strong>Line up, then insert</strong><p>If white faces up, turn U until the side sticker matches its center, then turn that side twice. A white-green edge above the green front center goes down with F2.</p></li>
-                    <li><strong>Handle side-facing white</strong><p>For a middle-layer edge, look for a quarter-turn that sends white down into its matching slot. If it is trapped or flipped, bring it to the top, adjust U, then reinsert. Watch the examples below for exact setups.</p></li>
-                    <li><strong>Protect and check</strong><p>Track edges already solved. If you move one out of place to insert another, restore it afterward. Finish only when all four bottom stickers are white and every side sticker matches its center.</p></li>
-                </ol>
-                <aside class="cross-practice-note"><strong>Learn the idea, then plan ahead.</strong><p>Start with one edge at a time. Once that feels comfortable, plan two edges together before turning. There is no single algorithm for every cross; each sequence below solves only its displayed setup.</p></aside>
-                <div class="cross-examples-heading"><h2>See it on the cube.</h2><p>Open an example, then play or step through its moves. The cube is tilted to show the white face underneath.</p></div>
-            </section>
             <div class="case-grid" id="case-grid" aria-label="Algorithm cases"></div>
+            <p class="case-progress-message" id="case-progress-message" role="status" aria-live="polite"></p>
         </section>
 
     </main>

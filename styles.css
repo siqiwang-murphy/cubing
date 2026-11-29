@@ -6,7 +6,7 @@
             --line: rgba(255,255,255,.09);
             --lime: #d3f36b;
             --orange: #ff9a67;
-            --unit: 58px;
+            --unit: 57px;
             --piece: 57px;
             font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         }
@@ -338,18 +338,18 @@
             position: absolute;
             top: 50%;
             left: 50%;
-            border: 2px solid #090b0a;
-            border-radius: 8px;
-            background: #090b0a;
+            border: 0;
+            border-radius: 6px;
+            background: transparent;
             transform-style: preserve-3d;
-            box-shadow: 0 2px 3px rgba(0,0,0,.4);
+            box-shadow: none;
         }
         .sticker {
             position: absolute;
-            inset: 1px;
-            border-radius: 5px;
+            inset: .5px;
+            border-radius: 3px;
             backface-visibility: hidden;
-            box-shadow: inset 0 1px 1px rgba(255,255,255,.22), 0 0 1px rgba(0,0,0,.5);
+            box-shadow: inset 0 1px 1px rgba(255,255,255,.18);
         }
         .sticker-U { transform: rotateX(90deg) translateZ(calc(var(--piece) / 2 + 1px)); }
         .sticker-D { transform: rotateX(-90deg) translateZ(calc(var(--piece) / 2 + 1px)); }
@@ -460,11 +460,11 @@
         .case-card {
             min-width: 0;
             min-height: 190px;
-            padding: 17px;
+            padding: 0;
             display: flex;
             flex-direction: column;
             align-items: flex-start;
-            gap: 9px;
+            gap: 0;
             border: 1px solid var(--line);
             border-radius: 10px;
             background: #712b2b;
@@ -472,14 +472,25 @@
             text-align: left;
             transition: border-color .18s ease, background .18s ease, transform .18s ease;
         }
+        .case-grid[data-category="CROSS"] .case-card:not(.is-learning):not(.is-solved) { background: #202220; }
+        .case-card-open { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: 9px; width: 100%; padding: 17px; border: 0; border-radius: 9px; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+        .case-quick-status { margin: 0 17px 17px; padding: 6px 10px; border: 1px solid currentColor; border-radius: 6px; background: #11131326; color: inherit; font-size: 11px; cursor: pointer; }
+        .case-quick-status:hover { background: #ffffff22; }
+        .case-quick-status.known { color: var(--lime); }
+        .case-progress-message { color: var(--muted); font-size: 12px; }
+        .beginner-page { padding-bottom: 30px; }
+        .beginner-page .section-heading h1 { font-size: clamp(36px, 5vw, 56px); }
+        .workspace.cross-mode .lesson-description, .workspace.cross-mode .lesson-tip,
+        .workspace.cross-mode .custom-algorithm, .workspace.cross-mode .algorithm-status-list,
+        .workspace.cross-mode .algorithm-recommendation-note { display: none; }
         .case-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.25); }
-        .case-card[aria-pressed="true"] { border-color: var(--lime); }
+        .case-card.is-selected { border-color: var(--lime); }
         .case-card.is-solved { border-color: rgba(99,205,130,.55); background: rgba(30,99,60,.32); }
         .case-card.is-solved:hover { border-color: rgba(112,224,145,.8); background: rgba(30,99,60,.45); }
-        .case-card.is-solved[aria-pressed="true"] { border-color: rgba(132,232,159,.8); background: rgba(35,115,68,.4); }
+        .case-card.is-solved.is-selected { border-color: rgba(132,232,159,.8); background: rgba(35,115,68,.4); }
         .case-card.is-learning { border-color: #e0c342; background: #e0c342; color: #201d10; }
         .case-card.is-learning:hover { border-color: #f3d54b; background: #f3d54b; }
-        .case-card.is-learning[aria-pressed="true"] { border-color: #fff0a0; }
+        .case-card.is-learning.is-selected { border-color: #fff0a0; }
         .case-card-meta { width: 100%; display: flex; justify-content: space-between; color: var(--lime); font-size: 10px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
         .case-card.is-learning .case-card-meta { color: #201d10; }
         .case-card-title-row { width: 100%; display: flex; align-items: center; gap: 11px; }
@@ -629,7 +640,7 @@
             .tutorial-step-list { grid-template-columns: none; }
         }
         @media (max-width: 560px) {
-            :root { --unit: 48px; --piece: 47px; }
+            :root { --unit: 47px; --piece: 47px; }
             .site-header, main { width: calc(100% - 32px); }
             .site-header { height: 68px; }
             .header-right { gap: 14px; }
@@ -676,25 +687,6 @@
         .home-path-heading > span { color: var(--muted); font-size: 12px; }
         .home-paths { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; padding-bottom: 20px; }
         .home-path .path-footer { margin-top: auto; }
-        .cross-guide { margin-bottom: 26px; }
-        .cross-guide-heading { display: grid; grid-template-columns: minmax(0, 1fr) 180px; align-items: center; gap: 35px; padding: 25px; border: 1px solid var(--line); border-radius: 15px; background: #191d19; }
-        .cross-guide-heading h2 { font-size: 30px; }
-        .cross-guide p { color: #b7bdb1; font-size: 13px; line-height: 1.8; }
-        .cross-guide-heading p { max-width: 680px; }
-        .cross-goal { text-align: center; }
-        #cross-goal-preview { width: 125px; height: 125px; margin: 0 auto 10px; }
-        .cross-goal small { display: block; color: var(--muted); font-size: 10px; }
-        .cross-instructions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 35px; padding: 25px 25px 12px 45px; }
-        .cross-instructions li { padding-left: 8px; }
-        .cross-instructions li::marker { color: var(--lime); font-weight: 700; }
-        .cross-instructions strong { font-size: 15px; }
-        .cross-instructions p { margin: 8px 0 0; }
-        .cross-practice-note { padding: 20px 24px; border-left: 2px solid var(--lime); background: #d3f36b08; }
-        .cross-practice-note strong { color: var(--lime); font-size: 13px; }
-        .cross-practice-note p { margin: 8px 0 12px; }
-        .cross-practice-note a { color: var(--lime); font-size: 12px; text-decoration: underline; text-underline-offset: 4px; }
-        .cross-examples-heading { padding: 30px 0 0; }
-        .cross-examples-heading h2 { font-size: 26px; }
         .case-pattern-diagram.cross { width: 200px; margin: auto; }
         .case-tabs { flex-wrap: wrap; }
         .home-path { --path-color: var(--lime); display: flex; flex-direction: column; padding: 24px; border: 1px solid var(--line); border-radius: 16px; background: #191d19; transition: border-color .2s, transform .2s; }
@@ -728,8 +720,6 @@
             .cfop-stage-intro { align-items: flex-start; flex-direction: column; gap: 18px; }
         }
         @media (max-width: 650px) {
-            .cross-guide-heading { grid-template-columns: 1fr; gap: 18px; padding: 20px; }
-            .cross-instructions { grid-template-columns: 1fr; gap: 20px; padding-left: 24px; }
             .site-header { height: auto; min-height: 78px; gap: 16px; flex-wrap: wrap; padding-block: 18px; }
             .header-right { gap: 14px; flex-wrap: wrap; font-size: 12px; }
             .header-right .level-pill, .header-right > a:first-child { display: inline-flex; }
