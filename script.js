@@ -399,7 +399,7 @@
                 sticker.classList.add("tutorial-highlight-center");
             }
             sticker.style.backgroundColor = !tutorialMode && selectedCase?.category === "CROSS"
-                ? getCrossPieceColor(color) : color;
+                ? getCrossPieceColor(color, cubie) : color;
             sticker.setAttribute("aria-hidden", "true");
             cubie.element.appendChild(sticker);
         }
@@ -479,8 +479,11 @@
         return grid;
     }
 
-    function getCrossPieceColor(color) {
-        return color === faces.D.color ? color : "#202220";
+    function getCrossPieceColor(color, cubie) {
+        const colors = Object.values(cubie?.stickers || {});
+        const isCenter = colors.length === 1;
+        const isWhiteEdge = colors.length === 2 && colors.includes(faces.D.color);
+        return isCenter || isWhiteEdge ? color : "#202220";
     }
 
     function createCrossPreview(state) {
@@ -504,7 +507,9 @@
                 cell.className = face ? "case-pattern-sticker" : "case-pattern-blank";
                 if (face) {
                     const color = colorAtFacelet(state, face, faceRow, faceColumn);
-                    cell.style.backgroundColor = getCrossPieceColor(color);
+                    const position = positionForFacelet(face, faceRow, faceColumn);
+                    const cubie = state.find(item => item.x === position.x && item.y === position.y && item.z === position.z);
+                    cell.style.backgroundColor = getCrossPieceColor(color, cubie);
                 }
                 grid.appendChild(cell);
             }
@@ -847,7 +852,7 @@
             diagram.className = "case-pattern-diagram cross";
             diagram.setAttribute("aria-label", "White cross viewed from below, front side at the top of the diagram");
             document.getElementById("case-view-title").textContent = "Cross · bottom view";
-            document.getElementById("case-view-subtitle").textContent = "Front at top · white cross on black";
+            document.getElementById("case-view-subtitle").textContent = "Front at top · white edges and centers";
             diagram.replaceChildren(createCrossPreview(cubies));
             return;
         }
