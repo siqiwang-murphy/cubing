@@ -434,6 +434,7 @@
         if (caseItem.category === "CROSS") return createCrossPreview(state);
         if (caseItem.category === "F2L") return createF2lPreview(state);
         const isPll = caseItem.category === "PLL";
+        if (isPll) state = getYellowFacePreviewState(state);
         const grid = document.createElement("div");
         grid.className = "case-pattern-grid";
         for (let row = 0; row < 5; row++) {
@@ -866,9 +867,9 @@
         }
         diagram.className = `case-pattern-diagram ${isPll ? "pll" : "oll"}`;
         diagram.setAttribute("aria-label", isPll
-            ? "Top-down PLL view with side colors and piece permutation arrows"
+            ? "PLL view looking at the yellow center, with adjacent side colors and piece permutation arrows"
             : "Top-down OLL view showing the yellow sticker pattern and side colors");
-        document.getElementById("case-view-title").textContent = isPll ? "PLL · top + sides" : "OLL · top + sides";
+        document.getElementById("case-view-title").textContent = isPll ? "PLL · yellow face + sides" : "OLL · top + sides";
         document.getElementById("case-view-subtitle").textContent = isPll ? "Piece permutation" : "Yellow pattern";
         diagram.replaceChildren(createCasePatternGrid(caseItem, cubies));
         if (isPll) diagram.appendChild(createPermutationArrowOverlay());
@@ -967,26 +968,21 @@
         return alignments[getYellowCenterFace(state)];
     }
 
+    function getYellowFacePreviewState(state) {
+        const preview = cloneCubeState(state);
+        const rotation = { U: null, D: "x2", R: "z'", L: "z", F: "x", B: "x'" }[getYellowCenterFace(state)];
+        if (rotation) preview.forEach(cubie => rotateCubie(cubie, parseMove(rotation)));
+        return preview;
+    }
+
     function getCasePermutationArrows(algorithm) {
-        const finalPositions = cubies.map(({ id, x, y, z, stickers }) => ({
-            id,
-            x,
-            y,
-            z,
-            isFixed: Object.keys(stickers).length <= 1
-        }));
+        const preview = getYellowFacePreviewState(cubies);
+        const finalState = cloneCubeState(cubies);
         getSetupAlgorithm(algorithm).trim().split(/\s+/).forEach(token => {
-            const move = parseMove(token);
-            if (!move) return;
-            finalPositions.filter(cubie => {
-                const coordinate = move.axis === "x" ? cubie.x : move.axis === "y" ? cubie.y : cubie.z;
-                return move.layers.includes(coordinate) && (move.layers.length === 3 || move.movesCenters || !cubie.isFixed);
-            }).forEach(cubie => {
-                [cubie.x, cubie.y, cubie.z] = rotateVector([cubie.x, cubie.y, cubie.z], move.axis, move.quarterTurns);
-            });
+            applyMoveToStateCopy(finalState, token);
         });
-        const destinations = new Map(finalPositions.map(cubie => [cubie.id, cubie]));
-        return cubies
+        const destinations = new Map(getYellowFacePreviewState(finalState).map(cubie => [cubie.id, cubie]));
+        return preview
             .filter(cubie => cubie.y === 1 && (cubie.x !== 0 || cubie.z !== 0))
             .map(cubie => ({ start: { x: cubie.x, z: cubie.z }, end: destinations.get(cubie.id) }))
             .filter(arrow => arrow.end && arrow.end.y === 1 && (arrow.start.x !== arrow.end.x || arrow.start.z !== arrow.end.z));

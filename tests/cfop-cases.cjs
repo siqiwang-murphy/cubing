@@ -15,9 +15,21 @@ const context = vm.createContext({
 });
 vm.runInContext(fs.readFileSync(path.join(root, "algorithm-variants.js"), "utf8"), context);
 vm.runInContext(source.slice(0, end) + `
-    globalThis.api = { cases, faces, cloneCubeState, getPreparedCase, applyMoveToStateCopy };
+    globalThis.api = { cases, faces, cloneCubeState, getPreparedCase, applyMoveToStateCopy,
+        createSolvedCubeState, getYellowFacePreviewState, colorAtFacelet };
 })();`, context);
 const { cases, faces, cloneCubeState, getPreparedCase, applyMoveToStateCopy } = context.api;
+const { createSolvedCubeState, getYellowFacePreviewState, colorAtFacelet } = context.api;
+// Every possible yellow-center face must produce a yellow-centered diagram,
+// without rotating the cube used by algorithm playback.
+for (const rotation of [null, "x", "x2", "x'", "z", "z'"]) {
+    const state = createSolvedCubeState();
+    if (rotation) applyMoveToStateCopy(state, rotation);
+    const before = JSON.stringify(state);
+    const preview = getYellowFacePreviewState(state);
+    assert.equal(colorAtFacelet(preview, "U", 1, 1), faces.U.color);
+    assert.equal(JSON.stringify(state), before, "PLL preview must not change playback state");
+}
 assert.equal(cases.filter(item => item.category === "CROSS").length, 4);
 assert.equal(cases.filter(item => item.category === "F2L").length, 41);
 assert.equal(cases.filter(item => item.category === "OLL").length, 57);
@@ -55,6 +67,19 @@ for (const id of ["cross-top", "cross-middle", "cross-flipped"]) {
 for (const item of cases) {
     item.solutions.forEach((solution, index) => {
         const state = cloneCubeState(getPreparedCase(item, index).state);
+        if (item.category === "PLL") {
+            for (const rotation of [null, "x", "x2", "x'", "z", "z'"]) {
+                const rotated = cloneCubeState(state);
+                if (rotation) applyMoveToStateCopy(rotated, rotation);
+                const preview = getYellowFacePreviewState(rotated);
+                for (let row = 0; row < 3; row++) {
+                    for (let column = 0; column < 3; column++) {
+                        assert.equal(colorAtFacelet(preview, "U", row, column), faces.U.color,
+                            `${item.id}, option ${index + 1}: preview must show the yellow face`);
+                    }
+                }
+            }
+        }
         const solved = piece => Object.entries(piece.stickers).every(([face, color]) =>
             state.some(center => Object.keys(center.stickers).length === 1 && center.stickers[face] === color));
         if (item.category === "F2L") {
