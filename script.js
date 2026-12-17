@@ -337,6 +337,7 @@
     let accountProgressMessage = "";
     let pendingAccountStatusChanges = {};
     let pendingAccountCustomChanges = {};
+    const algorithmSelectionHistories = new Map();
     const defaultViewRotation = { x: -24, y: -34 };
     const viewRotation = { ...defaultViewRotation };
     let viewAlignment = { x: 0, y: 0, z: 0 };
@@ -545,7 +546,7 @@
         return svg;
     }
 
-    function getCasePreviewState(caseItem, solutionIndex = 0) {
+    function getCasePreviewState(caseItem, solutionIndex = getPreferredSolutionIndex(caseItem)) {
         return getPreparedCase(caseItem, solutionIndex).state;
     }
 
@@ -563,6 +564,47 @@
         const statusId = algorithmLearningStatuses[getAlgorithmLearningKey(caseItem, solutionIndex)]
             ?? algorithmLearningStatuses[caseItem.solutions[solutionIndex].legacyLearningKey];
         return algorithmLearningStates.find(state => state.id === statusId) || algorithmLearningStates[0];
+    }
+
+    function getAlgorithmSelectionHistory() {
+        const storageKey = `cube-club.algorithm-selection.v1:${accountProgressUserId || "guest"}`;
+        if (!algorithmSelectionHistories.has(storageKey)) {
+            let history = [];
+            try {
+                const saved = JSON.parse(window.localStorage.getItem(storageKey) || "[]");
+                if (Array.isArray(saved)) history = saved.filter(key => typeof key === "string");
+            } catch (error) {
+                console.error("Could not load recent algorithm selections.", error);
+            }
+            algorithmSelectionHistories.set(storageKey, history);
+        }
+        return { storageKey, history: algorithmSelectionHistories.get(storageKey) };
+    }
+
+    function rememberAlgorithmSelection(caseItem, solutionIndex) {
+        const key = getAlgorithmLearningKey(caseItem, solutionIndex);
+        const { storageKey, history } = getAlgorithmSelectionHistory();
+        const nextHistory = [key, ...history.filter(item => item !== key)].slice(0, 1000);
+        algorithmSelectionHistories.set(storageKey, nextHistory);
+        try {
+            window.localStorage.setItem(storageKey, JSON.stringify(nextHistory));
+        } catch (error) {
+            console.error("Could not save recent algorithm selections.", error);
+            algorithmLearningStorageMessage = "Could not save your preferred solution in this browser.";
+            renderAccountProgressMessage();
+        }
+    }
+
+    function getPreferredSolutionIndex(caseItem) {
+        const knownIndices = caseItem.solutions.flatMap((_, index) =>
+            getAlgorithmLearningState(caseItem, index).id === "known" ? [index] : []);
+        if (!knownIndices.length) return 0;
+        const { history } = getAlgorithmSelectionHistory();
+        for (const key of history) {
+            const index = knownIndices.find(index => getAlgorithmLearningKey(caseItem, index) === key);
+            if (index !== undefined) return index;
+        }
+        return knownIndices[0];
     }
 
     function getCustomAlgorithms() {
@@ -756,6 +798,7 @@
     function saveAlgorithmLearningState(caseItem, solutionIndex, statusId) {
         const learningKey = getAlgorithmLearningKey(caseItem, solutionIndex);
         algorithmLearningStatuses[learningKey] = statusId;
+        if (statusId === "known") rememberAlgorithmSelection(caseItem, solutionIndex);
         if (accountProgressUserId) {
             if (!accountProgressReady) pendingAccountStatusChanges[learningKey] = statusId;
             saveAccountProgress();
@@ -1212,7 +1255,7 @@
         input.value = "";
         input.removeAttribute("aria-invalid");
         document.getElementById("delete-custom-algorithm").hidden = true;
-        loadCase(selectedCase, 0);
+        loadCase(selectedCase);
         renderCaseGrid();
         status.textContent = "Custom algorithm deleted.";
     }
@@ -1274,7 +1317,7 @@
         return { x: defaultViewRotation.x, y: best.y, z: 0, label: best.label };
     }
 
-    function loadCase(caseItem, solutionIndex = 0) {
+    function loadCase(caseItem, solutionIndex = getPreferredSolutionIndex(caseItem)) {
         if (tutorialMode) return;
         moveQueue.length = 0;
         if (!caseItem.solutions[solutionIndex]) {
@@ -2482,7 +2525,7 @@
             pattern.textContent = caseItem.recognition;
             const algorithm = document.createElement("code");
             algorithm.className = "case-card-alg";
-            const turnCount = getPreparedCase(caseItem).algorithm.trim().split(/\s+/).length;
+            const turnCount = getPreparedCase(caseItem, getPreferredSolutionIndex(caseItem)).algorithm.trim().split(/\s+/).length;
             algorithm.textContent = caseItem.category === "CROSS"
                 ? caseItem.solutions[0].moves : `${turnCount} ${turnCount === 1 ? "turn" : "turns"}`;
             const completion = document.createElement("span");
@@ -2572,7 +2615,9 @@
     document.getElementById("algorithm-choice").addEventListener("change", event => {
         const solutionIndex = Number(event.currentTarget.value);
         if (selectedCase && Number.isInteger(solutionIndex) && selectedCase.solutions[solutionIndex]) {
+            rememberAlgorithmSelection(selectedCase, solutionIndex);
             loadCase(selectedCase, solutionIndex);
+            renderCaseGrid();
         }
     });
     document.getElementById("apply-custom-algorithm").addEventListener("click", applyCustomAlgorithm);
