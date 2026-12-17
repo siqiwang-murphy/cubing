@@ -6,8 +6,8 @@
     const faces = {
         U: { color: "#f3d54b" },
         D: { color: "#f0eee3" },
-        R: { color: "#e34f42" },
-        L: { color: "#ed8a43" },
+        R: { color: "#ed8a43" },
+        L: { color: "#e34f42" },
         F: { color: "#49b878" },
         B: { color: "#4b83df" }
     };
@@ -141,8 +141,8 @@
                 description: "Keep the white center on the bottom. The white-green edge is at the top-front with white facing up and green facing the green center. F2 inserts it directly into the bottom-front slot.",
                 recognition: "Find white on top and green on the front of the top-front edge. The other three cross edges are already solved." },
             { id: "middle", name: "An edge in the middle", moves: "R'",
-                description: "Keep white on the bottom and green in front. The white-red edge is in the middle layer. Follow it during R': the white sticker turns down and red matches the right center.",
-                recognition: "Find the white-red edge in the middle layer. Watch the right face turn it into the bottom-right slot." },
+                description: "Keep white on the bottom and green in front. The white-orange edge is in the middle layer. Follow it during R': the white sticker turns down and orange matches the right center.",
+                recognition: "Find the white-orange edge in the middle layer. Watch the right face turn it into the bottom-right slot." },
             { id: "flipped", name: "Fix a flipped edge", moves: "F' D R' D'",
                 description: "The bottom-front white-green edge is flipped. With green in front and white on the bottom, F' D R' D' flips it into place and restores the other three cross edges.",
                 recognition: "The white-green edge is in its correct bottom-front position, but its white sticker faces front instead of down." },
@@ -1348,8 +1348,8 @@
             return;
         }
         const colorNames = {
-            [faces.R.color]: "red",
-            [faces.L.color]: "orange",
+            [faces.R.color]: "orange",
+            [faces.L.color]: "red",
             [faces.F.color]: "green",
             [faces.B.color]: "blue"
         };
