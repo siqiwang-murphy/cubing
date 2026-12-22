@@ -16,26 +16,26 @@
         </a>
         <nav class="header-right" aria-label="Main navigation">
             <a href="#home" data-nav="home">Home</a>
-            <a class="header-link" id="open-beginner-tutorial" href="#beginner" data-nav="beginner">Beginner tutorial</a>
+            <a href="#beginner" data-nav="beginner">Beginner tutorial</a>
             <a class="level-pill" href="#cfop" data-nav="cfop">CFOP</a>
             <button class="button secondary account-nav-button" id="open-account" type="button">Create account</button>
         </nav>
     </header>
 
     <main>
-        <section class="home-screen" id="home" aria-labelledby="home-title">
+        <section id="home" aria-labelledby="home-title">
             <div class="home-hero">
                 <div class="home-copy">
                     <h1 id="home-title">Every solve starts with<br><span>one turn.</span></h1>
                     <p class="intro-copy">Watch each turn in 3D and follow along with your cube. Take it slow for your first solve, then build speed as the moves become second nature.</p>
                     <div class="home-actions">
                         <a class="button" href="#cfop">Explore CFOP <span aria-hidden="true">↗</span></a>
-                        <button class="button secondary" id="home-beginner" type="button">Solve your first cube</button>
+                        <a class="button secondary" href="#beginner">Solve your first cube</a>
                     </div>
                     <div class="home-facts"><span><strong>119</strong> cases to explore</span><span><strong>3D</strong> step-by-step playback</span><span><strong>Your pace.</strong> Your progress.</span></div>
                 </div>
             </div>
-            <div class="home-path-heading"><p class="eyebrow">Find your next move</p><span>One method. Four steps to master.</span></div>
+            <div class="home-path-heading"><p class="eyebrow">CFOP</p><span>One method. Four steps to master.</span></div>
             <div class="home-paths">
                 <a class="home-path cross-path" href="#cfop/cross"><span class="path-number">STEP 1</span><div><h2>Cross</h2><span class="path-arrow" aria-hidden="true">↗</span></div><p>Build the cross directly on white. Match every edge to its side center.</p><span class="path-footer">White cross <strong>Start here</strong></span></a>
                 <a class="home-path f2l-path" href="#cfop/f2l"><span class="path-number">STEP 2</span><div><h2>F2L</h2><span class="path-arrow" aria-hidden="true">↗</span></div><p>Find the pair. Connect the pieces. Solve your first two layers together.</p><span class="path-footer">First two layers <strong>41 cases</strong></span></a>
@@ -51,24 +51,24 @@
 
         <dialog class="case-dialog" id="case-dialog" aria-label="Algorithm case and 3D cube">
             <div class="case-dialog-header">
-                <span id="case-dialog-title">Case and cube</span>
+                <span>Case and cube</span>
                 <button class="button secondary" id="close-case-dialog" type="button">Close</button>
             </div>
             <section class="workspace" id="cube-workspace" aria-label="Algorithm case and 3D cube">
             <div class="lesson-panel case-detail">
                 <div class="step-meta">
-                    <span id="case-category">PLL</span>
+                    <span id="case-category"></span>
                     <div class="case-navigation" aria-label="Choose a case">
                         <button class="case-navigation-button" id="previous-case" type="button" aria-label="Previous case" title="Previous case">←</button>
-                        <strong id="case-index">CASE 01</strong>
+                        <strong id="case-index"></strong>
                         <button class="case-navigation-button" id="next-case" type="button" aria-label="Next case" title="Next case">→</button>
                     </div>
                 </div>
                 <div class="progress-track" aria-hidden="true"><div class="progress-fill" id="progress-fill"></div></div>
                 <div class="lesson-content" aria-live="polite">
-                    <p class="lesson-kicker" id="case-kicker">Permutation · corners and edges</p>
+                    <p class="lesson-kicker" id="case-kicker"></p>
                     <div class="case-title-row">
-                        <h2 id="case-title">T Perm</h2>
+                        <h2 id="case-title"></h2>
                         <div class="case-title-preview" id="case-title-preview" aria-hidden="true"></div>
                     </div>
                     <p class="lesson-description" id="case-description"></p>
@@ -82,7 +82,7 @@
                         <span class="algorithm-status-message" id="algorithm-status-message" role="status" aria-live="polite"></span>
                         <span class="algorithm-recommendation-note">Choose a turn count to view its moves. Knowing any one solution marks the case solved.</span>
                         <span class="algorithm-recommendation-note" id="algorithm-starting-view"></span>
-                        <span class="algorithm-label" id="algorithm-label">Tap a move to animate it on the cube</span>
+                        <span class="algorithm-label">Tap a turn to animate it on the cube</span>
                         <div class="algorithm-code" id="algorithm-code" role="group" aria-label="Case solution algorithm"></div>
                         <div class="custom-algorithm">
                             <label class="custom-algorithm-label" for="custom-algorithm-input">Your algorithm</label>
@@ -120,7 +120,7 @@
                 </div>
                 <section class="tutorial-cube-guide" id="tutorial-cube-guide" aria-labelledby="tutorial-demo-title" aria-live="polite" hidden>
                     <div class="tutorial-demo-heading">
-                        <p class="lesson-kicker" id="tutorial-demo-step">STEP 01 / 08</p>
+                        <p class="lesson-kicker" id="tutorial-demo-step"></p>
                         <h2 id="tutorial-demo-title"></h2>
                     </div>
                     <p class="tutorial-demo-description" id="tutorial-demo-description"></p>
@@ -133,11 +133,11 @@
                             <p id="corner-practice-description"></p>
                             <p class="corner-orientation-note">Keep white on the bottom. Match the two side colors to their centers, rotate the cube so the slot is at the front, then place the corner above it.</p>
                             <div class="corner-algorithm-grid" role="list" aria-label="White corner algorithms">
-                                <article class="corner-algorithm-card right-alg" role="listitem">
+                                <article class="corner-algorithm-card" role="listitem">
                                     <div class="corner-3d-stage right" aria-hidden="true"><div class="corner-mini-orbit"><div class="corner-mini-root cube-root" id="corner-mini-right"></div></div><span class="corner-3d-move" data-corner-move="right">R</span><span class="corner-target-label">TARGET</span></div>
                                     <div><strong>Righty alg</strong><small>White sticker faces right · insert at front-right</small><code>R U R' U'</code></div>
                                 </article>
-                                <article class="corner-algorithm-card left-alg" role="listitem">
+                                <article class="corner-algorithm-card" role="listitem">
                                     <div class="corner-3d-stage left" aria-hidden="true"><div class="corner-mini-orbit"><div class="corner-mini-root cube-root" id="corner-mini-left"></div></div><span class="corner-3d-move" data-corner-move="left">L'</span><span class="corner-target-label">TARGET</span></div>
                                     <div><strong>Lefty alg</strong><small>White sticker faces left · insert at front-left</small><code>L' U' L U</code></div>
                                 </article>
@@ -158,7 +158,7 @@
                         <button class="button secondary" id="tutorial-reset" type="button">↻ Reset</button>
                         <button class="button secondary" id="tutorial-next" type="button">Next →</button>
                     </div>
-                    <div class="steps-grid tutorial-step-list" id="beginner-step-list" aria-label="Beginner solving steps"></div>
+                    <div class="tutorial-step-list" id="beginner-step-list" aria-label="Beginner solving steps"></div>
                     <div class="tutorial-move-controls" role="group" aria-label="Step through the solution moves">
                         <button class="button secondary" id="tutorial-move-back" type="button">← Back move</button>
                         <span id="tutorial-move-progress" role="status" aria-live="polite">0 / 0 moves</span>
@@ -183,8 +183,8 @@
                 </div>
                 <div class="cube-view-reference">
                     <div class="case-pattern-view">
-                        <div class="view-label"><strong id="case-view-title">OLL · top view</strong><span id="case-view-subtitle">Case pattern</span></div>
-                        <div class="case-pattern-diagram oll" id="case-pattern-diagram" role="img" aria-label="Top-down view of the selected cube case"></div>
+                        <div class="view-label"><strong id="case-view-title"></strong><span id="case-view-subtitle"></span></div>
+                        <div id="case-pattern-diagram" role="img"></div>
                     </div>
                 </div>
                 <div class="cube-panel-bottom">
@@ -269,7 +269,7 @@
                     <input id="case-search" type="search" placeholder="Search cases or algs…" autocomplete="off">
                 </label>
             </div>
-            <div class="cfop-stage-intro"><div><h2 id="cfop-stage-title">First two layers</h2><p id="cfop-stage-copy">Pair a white corner with its matching edge, then insert them together. Start slowly and look for your next pair as you finish the current one.</p></div></div>
+            <div class="cfop-stage-intro"><div><h2 id="cfop-stage-title"></h2><p id="cfop-stage-copy"></p></div></div>
             <div class="case-grid" id="case-grid" aria-label="Algorithm cases"></div>
             <p class="case-progress-message" id="case-progress-message" role="status" aria-live="polite"></p>
         </section>
