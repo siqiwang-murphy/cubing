@@ -2469,13 +2469,13 @@
         activeCategory = category;
         const stageCopy = {
             CROSS: ["Step 1 · Cross", ""],
-            F2L: ["Step 2 · First two layers", "Pair a white corner with its matching edge, then insert them together. Start slowly and look for your next pair as you finish the current one."],
-            OLL: ["Step 3 · Orient the last layer", "Match the yellow pattern, then orient the last layer without disturbing your solved first two layers."],
-            PLL: ["Step 4 · Permute the last layer", "Recognize the side-color pattern and move the final pieces into place to finish your solve."]
+            F2L: ["Step 2 · First two layers", "Insert the white corner with its matching edge."],
+            OLL: ["Step 3 · Orient the last layer", ""],
+            PLL: ["Step 4 · Permute the last layer", ""]
         };
         document.getElementById("cfop-stage-title").textContent = stageCopy[category][0];
         document.getElementById("cfop-stage-copy").textContent = stageCopy[category][1];
-        document.getElementById("cfop-stage-copy").hidden = category === "CROSS";
+        document.getElementById("cfop-stage-copy").hidden = !stageCopy[category][1];
         document.querySelectorAll(".case-tab").forEach(tab => {
             const isActive = tab.dataset.category === category;
             tab.classList.toggle("active", isActive);
