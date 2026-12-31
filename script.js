@@ -2548,7 +2548,7 @@
             F2L: ["Step 2 · First two layers", "Insert the white corner with its matching edge."],
             OLL: ["Step 3 · Orient the last layer", ""],
             PLL: ["Step 4 · Permute the last layer", ""],
-            ZBLS: ["Step 1 · ZB last slot", "Find the last pair and check which yellow edges face up. Insert the pair and make the yellow cross together."],
+            ZBLS: ["Step 1 · ZB last slot", "Insert the fourth F2L pair while making the yellow cross."],
             ZBLL: ["Step 2 · ZB last layer", "Choose a corner pattern, then match the side colors."]
         };
         document.getElementById("cfop-stage-title").textContent = stageCopy[category][0];
