@@ -18,6 +18,7 @@ function start() {
         console
     });
     vm.runInContext(fs.readFileSync(path.join(root, "algorithm-variants.js"), "utf8"), context);
+    vm.runInContext(fs.readFileSync(path.join(root, "zb-algorithms.js"), "utf8"), context);
     vm.runInContext(source.slice(0, end) + `
         globalThis.api = { cases, getPreferredSolutionIndex, rememberAlgorithmSelection,
             saveAlgorithmLearningState, getAlgorithmLearningKey, getCasePreviewState, getPreparedCase,
@@ -79,4 +80,16 @@ storage.delete("cube-club.algorithm-selection.v1:guest");
 api = start();
 item = api.cases.find(candidate => candidate.id === item.id);
 assert.equal(prefer(), 1, "Existing known statuses work without selection history");
+for (const category of ["ZBLS", "ZBLL"]) {
+    item = api.cases.find(candidate => candidate.category === category);
+    const alternative = item.solutions[1];
+    mark(1, "known");
+    mark(2, "known");
+    select(1);
+    item.solutions.unshift({ moves: alternative.moves, isCustom: true });
+    assert.equal(api.getAlgorithmLearningKey(item, 0), `${item.id}:1:${alternative.moves}`);
+    assert.equal(item.solutions[prefer()], alternative, "A matching custom solution must not inherit a built-in status");
+    item.solutions.shift();
+    assert.equal(prefer(), 1);
+}
 console.log("Passed: known solution defaults, selection recency, reloads, previews, status changes, custom option shifts, and account isolation.");

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#111313">
-    <meta name="description" content="Learn to solve a 3×3 with an interactive beginner tutorial, then master CFOP with 41 F2L, 57 OLL and 21 PLL cases in 3D.">
+    <meta name="description" content="Learn to solve a 3×3 with an interactive beginner tutorial, then practice CFOP, ZBLS and ZBLL with step-by-step 3D playback.">
     <title>Cube Club — 3D Algorithm Trainer</title>
     <link rel="stylesheet" href="styles.css">
 </head>
@@ -18,6 +18,7 @@
             <a href="#home" data-nav="home">Home</a>
             <a href="#beginner" data-nav="beginner">Beginner tutorial</a>
             <a class="level-pill" href="#cfop" data-nav="cfop">CFOP</a>
+            <a class="level-pill" href="#zb" data-nav="zb">ZB</a>
             <button class="button secondary account-nav-button" id="open-account" type="button">Create account</button>
         </nav>
     </header>
@@ -32,7 +33,7 @@
                         <a class="button" href="#cfop">Explore CFOP <span aria-hidden="true">↗</span></a>
                         <a class="button secondary" href="#beginner">Solve your first cube</a>
                     </div>
-                    <div class="home-facts"><span><strong>119</strong> cases to explore</span><span><strong>3D</strong> step-by-step playback</span><span><strong>Your pace.</strong> Your progress.</span></div>
+                    <div class="home-facts"><span><strong>893</strong> unique cases to explore</span><span><strong>3D</strong> step-by-step playback</span><span><strong>Your pace.</strong> Your progress.</span></div>
                 </div>
             </div>
             <div class="home-path-heading"><p class="eyebrow">CFOP</p><span>One method. Four steps to master.</span></div>
@@ -41,6 +42,11 @@
                 <a class="home-path f2l-path" href="#cfop/f2l"><span class="path-number">STEP 2</span><div><h2>F2L</h2><span class="path-arrow" aria-hidden="true">↗</span></div><p>Find the pair. Connect the pieces. Solve your first two layers together.</p><span class="path-footer">First two layers <strong>41 cases</strong></span></a>
                 <a class="home-path oll-path" href="#cfop/oll"><span class="path-number">STEP 3</span><div><h2>OLL</h2><span class="path-arrow" aria-hidden="true">↗</span></div><p>Recognize the pattern and turn the entire top face yellow.</p><span class="path-footer">Orient last layer <strong>57 cases</strong></span></a>
                 <a class="home-path pll-path" href="#cfop/pll"><span class="path-number">STEP 4</span><div><h2>PLL</h2><span class="path-arrow" aria-hidden="true">↗</span></div><p>Put the final pieces in their places. Bring the whole cube home.</p><span class="path-footer">Permute last layer <strong>21 cases</strong></span></a>
+            </div>
+            <div class="home-path-heading"><p class="eyebrow">ZB</p><span>Start with a cross and three F2L pairs.</span></div>
+            <div class="home-paths zb-paths">
+                <a class="home-path zbls-path" href="#zb/zbls"><span class="path-number">STEP 1</span><div><h2>ZBLS</h2><span class="path-arrow" aria-hidden="true">↗</span></div><p>Insert the last pair while turning all four yellow edges face up.</p><span class="path-footer">ZB last slot <strong>302 cases</strong></span></a>
+                <a class="home-path zbll-path" href="#zb/zbll"><span class="path-number">STEP 2</span><div><h2>ZBLL</h2><span class="path-arrow" aria-hidden="true">↗</span></div><p>Read the yellow corners and side colors, then solve the whole last layer.</p><span class="path-footer">ZB last layer <strong>472 cases</strong></span></a>
             </div>
         </section>
 
@@ -255,7 +261,8 @@
         <section class="case-library cfop-section" id="case-library" aria-labelledby="case-library-title" hidden>
             <div class="section-heading">
                 <div><p class="eyebrow">Your next level</p><h1 id="case-library-title">The CFOP method.</h1></div>
-                <p>Cross. First two layers. Orient. Permute. Build a solid cross, then explore each stage below, one case at a time.</p>
+                <p id="method-intro">Cross. First two layers. Orient. Permute. Build a solid cross, then explore each stage below, one case at a time.</p>
+                <p id="zb-intro" hidden>For the Zborowski–Bruchem method, solve the cross and three F2L pairs first. Leave the front-right slot open for ZBLS, then finish with ZBLL.</p>
             </div>
             <div class="library-tools">
                 <div class="case-tabs" role="group" aria-label="Algorithm category">
@@ -263,13 +270,18 @@
                     <button class="case-tab" type="button" data-category="F2L" aria-pressed="false">F2L <span>Step 2 · 41 cases</span></button>
                     <button class="case-tab" type="button" data-category="OLL" aria-pressed="false">OLL <span>Step 3 · 57 cases</span></button>
                     <button class="case-tab" type="button" data-category="PLL" aria-pressed="false">PLL <span>Step 4 · 21 cases</span></button>
+                    <button class="case-tab" type="button" data-category="ZBLS" aria-pressed="false" hidden>ZBLS <span>302 cases</span></button>
+                    <button class="case-tab" type="button" data-category="ZBLL" aria-pressed="false" hidden>ZBLL <span>472 cases</span></button>
                 </div>
                 <label class="case-search">
                     <span class="visually-hidden">Search cases</span>
                     <input id="case-search" type="search" placeholder="Search cases or algs…" autocomplete="off">
                 </label>
             </div>
-            <div class="cfop-stage-intro"><div><h2 id="cfop-stage-title"></h2><p id="cfop-stage-copy"></p></div></div>
+            <div class="cfop-stage-intro">
+                <div><h2 id="cfop-stage-title"></h2><p id="cfop-stage-copy"></p></div>
+                <select id="zb-group" aria-label="Practice group" hidden></select>
+            </div>
             <div class="case-grid" id="case-grid" aria-label="Algorithm cases"></div>
             <p class="case-progress-message" id="case-progress-message" role="status" aria-live="polite"></p>
         </section>
@@ -278,6 +290,7 @@
     <footer>Made for curious minds &amp; mixed-up cubes.</footer>
 
     <script src="algorithm-variants.js" defer></script>
+    <script src="zb-algorithms.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="supabase-config.js" defer></script>
     <script src="account.js" defer></script>

@@ -14,6 +14,7 @@ const context = vm.createContext({
     console
 });
 vm.runInContext(fs.readFileSync(path.join(root, "algorithm-variants.js"), "utf8"), context);
+vm.runInContext(fs.readFileSync(path.join(root, "zb-algorithms.js"), "utf8"), context);
 vm.runInContext(source.slice(0, end) + `
     globalThis.api = { cases, faces, cloneCubeState, getPreparedCase, applyMoveToStateCopy,
         createSolvedCubeState, getYellowFacePreviewState, colorAtFacelet };
@@ -35,6 +36,32 @@ assert.equal(cases.filter(item => item.category === "F2L").length, 41);
 assert.equal(cases.filter(item => item.category === "OLL").length, 57);
 assert.equal(cases.filter(item => item.category === "PLL").length, 21);
 let checked = 0;
+const unique = { ZBLS: new Set(), ZBLL: new Set() };
+const pairIds = ["1,-1,1", "1,0,1"];
+const yellowEdges = state => state.filter(p => Object.keys(p.stickers).length === 2 &&
+    Object.values(p.stickers).includes(faces.U.color));
+function caseSignature(state, category) {
+    const copy = cloneCubeState(state);
+    const views = [];
+    // Ignore top adjustments, and side-color cycles for ZBLL.
+    for (let i = 0; i < 4; i++) {
+        if (category === "ZBLS") {
+            const pair = copy.filter(p => pairIds.includes(p.id)).map(p =>
+                [p.x, p.y, p.z, Object.entries(p.stickers).sort()]);
+            const edges = yellowEdges(copy).map(p =>
+                [p.x, p.y, p.z, Object.keys(p.stickers).find(f => p.stickers[f] === faces.U.color)]).sort();
+            views.push(JSON.stringify([pair, edges]));
+        } else {
+            const ring = [..."FRBL"].flatMap(f => [0, 1, 2].map(col => colorAtFacelet(copy, f, 0, col)));
+            const sides = [..."FRBL"].map(f => faces[f].color);
+            for (let n = 0; n < 4; n++) {
+                views.push(ring.map(color => color === faces.U.color ? "Y" : (sides.indexOf(color) + n) % 4).join(""));
+            }
+        }
+        applyMoveToStateCopy(copy, "U");
+    }
+    return views.sort()[0];
+}
 // Check the actual teaching setups, not only that inverse playback cancels out.
 for (const id of ["cross-top", "cross-middle", "cross-flipped"]) {
     const item = cases.find(item => item.id === id);
@@ -65,8 +92,15 @@ for (const id of ["cross-top", "cross-middle", "cross-flipped"]) {
     }
 }
 for (const item of cases) {
+    if (unique[item.category]) {
+        assert.equal(item.solutions.length, 3);
+        assert.equal(new Set(item.solutions.map(option => option.moves)).size, 3);
+    }
     item.solutions.forEach((solution, index) => {
         const state = cloneCubeState(getPreparedCase(item, index).state);
+        if (unique[item.category] && index > 0) {
+            assert.deepEqual(state, getPreparedCase(item, 0).state, `${item.id} alternatives must share a setup`);
+        }
         if (item.category === "PLL") {
             for (const rotation of [null, "x", "x2", "x'", "z", "z'"]) {
                 const rotated = cloneCubeState(state);
@@ -90,9 +124,24 @@ for (const item of cases) {
                 !Object.values(piece.stickers).includes(faces.U.color) && !solved(piece));
             assert.ok(unsolvedPairs.length <= 2, `${item.id} must preserve the other three pairs`);
         }
+        if (unique[item.category] && index === 0) {
+            const lastSlot = item.category === "ZBLS";
+            assert.ok(state.filter(p => p.y < 1 && !(lastSlot && p.x === 1 && p.z === 1))
+                .every(solved), item.id);
+            if (lastSlot) assert.ok(state.some(p => pairIds.includes(p.id) && !solved(p)), item.id);
+            else assert.ok(yellowEdges(state).every(p => p.stickers.U === faces.U.color), item.id);
+            const key = caseSignature(state, item.category);
+            assert.ok(!unique[item.category].has(key), `Duplicate ${item.id}`);
+            unique[item.category].add(key);
+        }
         solution.moves.split(/\s+/).forEach(token => applyMoveToStateCopy(state, token));
-        assert.ok(state.every(solved), `${item.id}, option ${index + 1} must solve its setup`);
+        if (item.category === "ZBLS") {
+            assert.ok(state.filter(p => p.y < 1).every(solved), item.id);
+            assert.ok(yellowEdges(state).every(p => p.stickers.U === faces.U.color), item.id);
+        } else assert.ok(state.every(solved), `${item.id}, option ${index + 1} must solve its setup`);
         checked++;
     });
 }
-console.log(`Passed: ${cases.length} CFOP examples/cases, ${checked} solutions, direct-cross teaching setups, 41 preserved F2L crosses and pairs.`);
+assert.equal(unique.ZBLS.size, 302);
+assert.equal(unique.ZBLL.size, 472);
+console.log(`Passed: ${cases.length} examples/cases, ${checked} solutions, 302 unique ZBLS and 472 unique non-PLL ZBLL cases.`);

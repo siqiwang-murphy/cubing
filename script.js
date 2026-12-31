@@ -180,6 +180,24 @@
             solutions: getCaseSolutions(`pll-${name.toLowerCase()}`)
         }))
     ];
+    for (const [category, groups] of Object.entries(window.ZB_ALGORITHMS)) {
+        const lastSlot = category === "ZBLS";
+        let number = 0;
+        for (const [group, sequences] of Object.entries(groups)) {
+            sequences.forEach((options, index) => {
+                number++;
+                cases.push({
+                    id: `${category.toLowerCase()}-${number}`, category, group,
+                    name: lastSlot ? `ZBLS ${number}` : `${group} ${index + 1}`,
+                    kicker: lastSlot ? "Last slot" : `${group} · Last layer`,
+                    description: lastSlot
+                        ? "Keep green in front and orange on the right. Insert the white-green-orange corner and green-orange edge while making a yellow cross."
+                        : "Start with the yellow cross on top. Solve the corners and edges together, keeping the first two layers intact.",
+                    solutions: options.map(moves => ({ moves }))
+                });
+            });
+        }
+    }
     const cubeRoot = document.getElementById("cube-root");
     const cubeStage = document.querySelector(".cube-stage");
     const cubeOrbit = document.querySelector(".cube-orbit");
@@ -387,9 +405,9 @@
 
     function createCasePatternGrid(caseItem, state) {
         if (caseItem.category === "CROSS") return createCrossPreview(state);
-        if (caseItem.category === "F2L") return createF2lPreview(state);
-        const isPll = caseItem.category === "PLL";
-        if (isPll) state = getYellowFacePreviewState(state);
+        if (["F2L", "ZBLS"].includes(caseItem.category)) return createF2lPreview(state);
+        const fullColor = caseItem.category !== "OLL";
+        if (fullColor) state = getYellowFacePreviewState(state);
         const grid = document.createElement("div");
         grid.className = "case-pattern-grid";
         for (let row = 0; row < 5; row++) {
@@ -425,7 +443,7 @@
                 } else {
                     const color = colorAtFacelet(state, face, faceRow, faceColumn);
                     cell.className = "case-pattern-sticker";
-                    cell.style.backgroundColor = !isPll && color !== faces.U.color ? "#3d423e" : color;
+                    cell.style.backgroundColor = !fullColor && color !== faces.U.color ? "#3d423e" : color;
                     cell.setAttribute("aria-hidden", "true");
                 }
                 grid.appendChild(cell);
@@ -506,7 +524,13 @@
     function getAlgorithmLearningKey(caseItem, solutionIndex) {
         const solution = caseItem.solutions[solutionIndex];
         const sourceSolutions = caseItem.solutions.filter(item => !item.isCustom);
-        // Keep saved progress keys stable when a custom solution moves to the front.
+        // ZB originally had one built-in option. Keep the old custom key at 1
+        // and give new alternatives separate keys even if a user entered the same moves.
+        if (caseItem.group) {
+            const slot = solution.isCustom ? 1 : sourceSolutions.indexOf(solution);
+            const key = !solution.isCustom && slot > 0 ? `alt-${slot}` : slot;
+            return `${caseItem.id}:${key}:${solution.moves}`;
+        }
         const progressIndex = solution.isCustom
             ? (window.CUBE_ALGORITHM_LEGACY_CUSTOM_INDICES?.[caseItem.id] ?? sourceSolutions.length)
             : sourceSolutions.indexOf(solution);
@@ -797,13 +821,21 @@
     }
 
     function getPreparedCase(caseItem, solutionIndex = 0) {
-        const sourceAlgorithm = caseItem.solutions[solutionIndex].moves;
-        const cacheKey = `${caseItem.id}:${solutionIndex}:${sourceAlgorithm}`;
+        const solution = caseItem.solutions[solutionIndex];
+        // ZB alternatives are aligned to the same scramble, even when they
+        // leave different last-layer permutations after the last slot.
+        const sourceAlgorithm = caseItem.group && !solution.isCustom
+            ? caseItem.solutions.find(option => !option.isCustom).moves : solution.moves;
+        const cacheKey = `${caseItem.id}:${sourceAlgorithm}`;
         if (casePreviewStates.has(cacheKey)) return casePreviewStates.get(cacheKey);
         const state = createSolvedCubeState();
         // Close the algorithm's final center orientation only for preparing the case.
         // This also handles wide/slice turns that carry the centers around the cube.
         const setupAlgorithm = getSetupAlgorithm(sourceAlgorithm);
+        // Leave a Sune for ZBLL so the last-slot demo ends with an oriented cross.
+        if (caseItem.category === "ZBLS") {
+            inverseAlgorithm("R U R' U R U2 R'").forEach(token => applyMoveToStateCopy(state, token));
+        }
         inverseAlgorithm(setupAlgorithm).forEach(token => applyMoveToStateCopy(state, token));
         const prepared = { state, setupAlgorithm };
         casePreviewStates.set(cacheKey, prepared);
@@ -849,12 +881,20 @@
             diagram.replaceChildren(createCrossPreview(cubies));
             return;
         }
-        if (category === "F2L") {
+        if (category === "F2L" || category === "ZBLS") {
             diagram.className = "case-pattern-diagram f2l";
-            diagram.setAttribute("aria-label", "F2L cube showing the top, front and right sticker colors");
-            document.getElementById("case-view-title").textContent = "F2L · three-face view";
-            document.getElementById("case-view-subtitle").textContent = "Pair recognition";
+            diagram.setAttribute("aria-label", `${category} cube showing the top, front and right sticker colors`);
+            document.getElementById("case-view-title").textContent = `${category} · three-face view`;
+            document.getElementById("case-view-subtitle").textContent = category === "ZBLS" ? "Pair + edges" : "Pair recognition";
             diagram.replaceChildren(createF2lPreview(cubies));
+            return;
+        }
+        if (category === "ZBLL") {
+            diagram.className = "case-pattern-diagram pll";
+            diagram.setAttribute("aria-label", "Yellow center with corner orientation and adjacent side colors");
+            document.getElementById("case-view-title").textContent = "ZBLL · yellow face + sides";
+            document.getElementById("case-view-subtitle").textContent = "Last layer";
+            diagram.replaceChildren(createCasePatternGrid(caseItem, cubies));
             return;
         }
         diagram.className = `case-pattern-diagram ${isPll ? "pll" : "oll"}`;
@@ -1097,7 +1137,7 @@
     }
 
     function renderCase(caseItem, solutionIndex, displayAlgorithm) {
-        const categoryCases = cases.filter(item => item.category === caseItem.category);
+        const categoryCases = getPracticeCases();
         const caseNumber = categoryCases.findIndex(item => item.id === caseItem.id) + 1;
         document.getElementById("case-category").textContent = caseItem.category;
         document.getElementById("case-index").textContent = `CASE ${String(caseNumber).padStart(2, "0")} / ${String(categoryCases.length).padStart(2, "0")}`;
@@ -1106,7 +1146,7 @@
         document.getElementById("case-title").textContent = caseItem.name;
         renderCaseTitlePreview(caseItem, cubies);
         document.getElementById("case-description").textContent = caseItem.description;
-        document.getElementById("case-recognition").textContent = caseItem.recognition;
+        document.getElementById("case-recognition").textContent = recognitionFor(caseItem, cubies);
         const algorithmChoice = document.getElementById("algorithm-choice");
         algorithmChoice.replaceChildren();
         caseItem.solutions.forEach((solution, index) => {
@@ -1202,7 +1242,7 @@
     function navigateCase(direction) {
         const currentCase = pendingCase || selectedCase;
         if (!currentCase) return;
-        const categoryCases = cases.filter(item => item.category === currentCase.category);
+        const categoryCases = getPracticeCases();
         const currentIndex = categoryCases.findIndex(item => item.id === currentCase.id);
         if (currentIndex < 0 || categoryCases.length === 0) return;
         const nextIndex = (currentIndex + direction + categoryCases.length) % categoryCases.length;
@@ -1213,6 +1253,7 @@
 
     function getAlgorithmStartingView(sequence, caseItem = null, solutionIndex = 0) {
         if (caseItem?.category === "CROSS") return { x: 28, y: -34, z: 0, label: "bottom + front + right" };
+        if (caseItem?.category === "ZBLS") return { ...defaultViewRotation, z: 0, label: "front + right" };
         if (caseItem && ["pll-ua", "pll-ub"].includes(caseItem.id)) {
             const state = getPreparedCase(caseItem, solutionIndex).state;
             const bars = ["F", "R", "B", "L"].filter(face => {
@@ -2377,13 +2418,34 @@
         if (selectedCase) loadCase(selectedCase, selectedAlgorithmIndex);
     }
 
+    function recognitionFor(item, state) {
+        if (item.category === "ZBLS") {
+            const up = ["front", "right", "back", "left"].filter((_, i) => {
+                const [row, col] = [[2, 1], [1, 2], [0, 1], [1, 0]][i];
+                return colorAtFacelet(state, "U", row, col) === faces.U.color;
+            });
+            return `${item.group}. Yellow edges facing up: ${up.join(", ") || "none"}.`;
+        }
+        if (item.category === "ZBLL") {
+            const row = face => [0, 1, 2].map(col => colorLabels[colorAtFacelet(state, face, 0, col)]).join(" · ");
+            return `Front: ${row("F")}. Right: ${row("R")}.`;
+        }
+        return item.recognition;
+    }
+
+    const groupSelect = document.getElementById("zb-group");
+    function getPracticeCases() {
+        const group = groupSelect.value;
+        return cases.filter(item => item.category === activeCategory && (!group || item.group === group));
+    }
+
     function renderCaseGrid() {
         const query = document.getElementById("case-search").value.trim().toLowerCase();
         caseGrid.dataset.category = activeCategory;
-        const visibleCases = cases.filter(caseItem => {
+        const visibleCases = getPracticeCases().filter(caseItem => {
             const solutionText = caseItem.solutions.map(solution => solution.moves).join(" ");
-            const text = `${caseItem.name} ${caseItem.kicker} ${caseItem.description} ${solutionText}`.toLowerCase();
-            return caseItem.category === activeCategory && text.includes(query);
+            const text = `${caseItem.name} ${caseItem.kicker} ${caseItem.group || ""} ${caseItem.description} ${solutionText}`.toLowerCase();
+            return text.includes(query);
         });
         caseGrid.replaceChildren();
         if (visibleCases.length === 0) {
@@ -2414,14 +2476,15 @@
             preview.className = `case-card-preview ${caseItem.category.toLowerCase()}`;
             preview.setAttribute("aria-hidden", "true");
             const solutionIndex = getPreferredSolutionIndex(caseItem);
-            preview.appendChild(createCasePatternGrid(caseItem, getCasePreviewState(caseItem, solutionIndex)));
+            const previewState = getCasePreviewState(caseItem, solutionIndex);
+            preview.appendChild(createCasePatternGrid(caseItem, previewState));
             const title = document.createElement("strong");
             title.className = "case-card-title";
             title.textContent = caseItem.name;
             titleRow.append(preview, title);
             const pattern = document.createElement("span");
             pattern.className = "case-card-pattern";
-            pattern.textContent = caseItem.recognition;
+            pattern.textContent = recognitionFor(caseItem, previewState);
             const algorithm = document.createElement("code");
             algorithm.className = "case-card-alg";
             const turnCount = caseItem.solutions[solutionIndex].moves.trim().split(/\s+/).length;
@@ -2467,45 +2530,69 @@
 
     function setCategory(category) {
         activeCategory = category;
+        const groups = window.ZB_ALGORITHMS[category];
+        const isZb = Boolean(groups);
+        document.getElementById("case-library-title").textContent = isZb ? "The ZB method." : "The CFOP method.";
+        document.getElementById("method-intro").hidden = isZb;
+        document.getElementById("zb-intro").hidden = !isZb;
+        groupSelect.hidden = !isZb;
+        groupSelect.replaceChildren();
+        if (isZb) {
+            groupSelect.add(new Option("All groups", ""));
+            for (const [name, algorithms] of Object.entries(groups)) {
+                groupSelect.add(new Option(`${name} (${algorithms.length})`, name));
+            }
+        }
         const stageCopy = {
             CROSS: ["Step 1 · Cross", ""],
             F2L: ["Step 2 · First two layers", "Insert the white corner with its matching edge."],
             OLL: ["Step 3 · Orient the last layer", ""],
-            PLL: ["Step 4 · Permute the last layer", ""]
+            PLL: ["Step 4 · Permute the last layer", ""],
+            ZBLS: ["Step 1 · ZB last slot", "Find the last pair and check which yellow edges face up. Insert the pair and make the yellow cross together."],
+            ZBLL: ["Step 2 · ZB last layer", "Choose a corner pattern, then match the side colors."]
         };
         document.getElementById("cfop-stage-title").textContent = stageCopy[category][0];
         document.getElementById("cfop-stage-copy").textContent = stageCopy[category][1];
         document.getElementById("cfop-stage-copy").hidden = !stageCopy[category][1];
         document.querySelectorAll(".case-tab").forEach(tab => {
             const isActive = tab.dataset.category === category;
+            tab.hidden = tab.dataset.category.startsWith("ZB") !== isZb;
             tab.classList.toggle("active", isActive);
             tab.setAttribute("aria-pressed", String(isActive));
         });
         document.getElementById("case-search").value = "";
         renderCaseGrid();
-        const firstCase = cases.find(caseItem => caseItem.category === category);
-        if (firstCase) loadCase(firstCase);
+        if (!isZb) loadCase(getPracticeCases()[0]);
     }
 
     document.querySelectorAll(".case-tab").forEach(tab => {
-        tab.addEventListener("click", () => { window.location.hash = `cfop/${tab.dataset.category.toLowerCase()}`; });
+        tab.addEventListener("click", () => {
+            const category = tab.dataset.category.toLowerCase();
+            window.location.hash = `${category.startsWith("zb") ? "zb" : "cfop"}/${category}`;
+        });
+    });
+    groupSelect.addEventListener("change", () => {
+        document.getElementById("case-search").value = "";
+        renderCaseGrid();
     });
     function showPage() {
         const route = window.location.hash.slice(1).toLowerCase();
         const isBeginner = route === "beginner";
         const isCfop = route.startsWith("cfop") || ["case-library", "algorithms"].includes(route);
+        const isZb = route === "zb" || route.startsWith("zb/");
         if (!isBeginner) leaveBeginnerPage();
-        document.getElementById("home").hidden = isCfop || isBeginner;
-        document.getElementById("case-library").hidden = !isCfop;
+        document.getElementById("home").hidden = isCfop || isZb || isBeginner;
+        document.getElementById("case-library").hidden = !isCfop && !isZb;
         document.getElementById("beginner-page").hidden = !isBeginner;
         document.querySelectorAll("[data-nav]").forEach(link => {
-            if (link.dataset.nav === (isBeginner ? "beginner" : isCfop ? "cfop" : "home")) link.setAttribute("aria-current", "page");
+            if (link.dataset.nav === (isBeginner ? "beginner" : isCfop ? "cfop" : isZb ? "zb" : "home")) link.setAttribute("aria-current", "page");
             else link.removeAttribute("aria-current");
         });
         if (isBeginner) enterBeginnerPage();
-        if (isCfop) {
+        if (isCfop || isZb) {
             const requested = route.split("/")[1]?.toUpperCase();
-            setCategory(["CROSS", "F2L", "OLL", "PLL"].includes(requested) ? requested : activeCategory);
+            const categories = isZb ? ["ZBLS", "ZBLL"] : ["CROSS", "F2L", "OLL", "PLL"];
+            setCategory([requested, activeCategory].find(key => categories.includes(key)) || categories[0]);
         }
         window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     }

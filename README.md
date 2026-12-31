@@ -29,6 +29,15 @@ Sources checked on 28 November 2026:
 
 Community votes indicate preference among SpeedCubeDB voters, rather than measured worldwide usage. Duplicate spellings are excluded by combining adjacent turns and ignoring initial/final cube rotations. The vote counts are a snapshot; the app does not fetch them at runtime. Every selected sequence was checked against its named case in the app's cube model, including setup orientation and solving playback.
 
+## ZB practice
+
+Start with the cross and three F2L pairs. Open `#zb/zbls` to practice the last slot or `#zb/zbll` to practice the last layer. The [ZB method overview](https://www.speedsolving.com/wiki/index.php/ZB_Method) explains how the two stages fit together.
+
+- [ZBLS](https://www.speedsolving.com/wiki/index.php/ZBLS): 302 cases grouped by the positions of the front-right pair. The setup leaves a Sune after playback so the yellow cross is visible before ZBLL.
+- [ZBLL](https://www.speedsolving.com/wiki/index.php/ZBLL): 472 cases grouped by corner orientation. The 21 PLL cases are available only under CFOP.
+
+The [practice sequences](./zb-algorithms.js) were generated locally by searching short insertion sequences and combining compatible moves, including existing OLL and PLL algorithms. Each case has three choices. The original ZB solution is first; both alternatives work from the same setup. Different ZBLS insertions can leave different ZBLL patterns. Numbers within groups are local to Cube Club. These are practice solutions, not a specific speedcuber’s repertoire or a ranking by speed. The [case tests](./tests/cfop-cases.cjs) check distinct setups, preserved pieces and playback results.
+
 ## Configure accounts
 
 Account creation uses Supabase email/password authentication and a unique username profile. Signed-in users' algorithm learning statuses and custom algorithms are synced to their account.

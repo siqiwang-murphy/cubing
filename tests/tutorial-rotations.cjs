@@ -15,6 +15,7 @@ const context = vm.createContext({
     console
 });
 vm.runInContext(fs.readFileSync(path.join(root, "algorithm-variants.js"), "utf8"), context);
+vm.runInContext(fs.readFileSync(path.join(root, "zb-algorithms.js"), "utf8"), context);
 const eventRegistration = source.lastIndexOf(marker);
 vm.runInContext(source.slice(0, eventRegistration) + `
     globalThis.planners = {
