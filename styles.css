@@ -632,7 +632,7 @@
         .home-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 30px; }
         .home-actions .button { min-height: 48px; padding-inline: 20px; }
         .home-actions a { display: inline-flex; align-items: center; gap: 30px; }
-        .home-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 40px; color: var(--muted); font-size: 11px; }
+        .home-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; margin-top: 40px; color: var(--muted); font-size: 11px; }
         .home-facts span + span { border-left: 1px solid var(--line); padding-left: 24px; }
         .home-facts strong { display: block; font-size: 17px; font-weight: 650; color: var(--ink); margin-bottom: 3px; }
         .home-facts span:first-child strong { color: var(--lime); }
@@ -689,7 +689,11 @@
             .home-hero { padding: 35px 0; }
             .home-copy h1 { font-size: clamp(42px, 11vw, 66px); }
             .intro-copy { max-width: none; font-size: 14px; }
+            .home-actions, .home-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .home-actions .button { gap: 8px; padding-inline: 6px; }
+            .home-actions .secondary { grid-column: 1 / -1; }
             .home-facts { margin-top: 25px; }
+            .home-facts span:nth-child(odd) { border-left: 0; padding-left: 0; }
             .home-facts strong { font-size: 15px; }
             .home-path-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
             .home-paths { grid-template-columns: 1fr; }
