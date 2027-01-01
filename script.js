@@ -573,15 +573,16 @@
     }
 
     function getPreferredSolutionIndex(caseItem) {
-        const knownIndices = caseItem.solutions.flatMap((_, index) =>
-            getAlgorithmLearningState(caseItem, index).id === "known" ? [index] : []);
-        if (!knownIndices.length) return 0;
+        const status = getCaseLearningStatus(caseItem);
+        if (status === "not-seen") return 0;
+        const candidates = caseItem.solutions.flatMap((_, index) =>
+            getAlgorithmLearningState(caseItem, index).id === status ? [index] : []);
         const { history } = getAlgorithmSelectionHistory();
         for (const key of history) {
-            const index = knownIndices.find(index => getAlgorithmLearningKey(caseItem, index) === key);
+            const index = candidates.find(index => getAlgorithmLearningKey(caseItem, index) === key);
             if (index !== undefined) return index;
         }
-        return knownIndices[0];
+        return candidates[0];
     }
 
     function getCustomAlgorithms() {
@@ -775,7 +776,7 @@
     function saveAlgorithmLearningState(caseItem, solutionIndex, statusId) {
         const learningKey = getAlgorithmLearningKey(caseItem, solutionIndex);
         algorithmLearningStatuses[learningKey] = statusId;
-        if (statusId === "known") rememberAlgorithmSelection(caseItem, solutionIndex);
+        if (statusId === "known" || statusId === "learning") rememberAlgorithmSelection(caseItem, solutionIndex);
         if (accountProgressUserId) {
             if (!accountProgressReady) pendingAccountStatusChanges[learningKey] = statusId;
             saveAccountProgress();
@@ -2474,8 +2475,7 @@
                     if (learningStatus === "known") {
                         caseItem.solutions.forEach((_, index) => saveAlgorithmLearningState(caseItem, index, "not-seen"));
                     } else {
-                        const learningIndex = caseItem.solutions.findIndex((_, index) => getAlgorithmLearningState(caseItem, index).id === "learning");
-                        saveAlgorithmLearningState(caseItem, learningIndex < 0 ? 0 : learningIndex, learningStatus === "learning" ? "known" : "learning");
+                        saveAlgorithmLearningState(caseItem, solutionIndex, learningStatus === "learning" ? "known" : "learning");
                     }
                     if (selectedCase?.id === caseItem.id) renderAlgorithmLearningStatuses(caseItem, selectedAlgorithmIndex);
                     renderCaseGrid();
