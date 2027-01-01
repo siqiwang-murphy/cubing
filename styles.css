@@ -297,9 +297,10 @@
         .cube-title { font-size: 12px; font-weight: 700; }
         .cube-status { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
         .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lime); box-shadow: 0 0 12px rgba(211,243,107,.6); }
-        .cube-stage { min-height: 298px; display: grid; place-items: center; overflow: hidden; perspective: 900px; cursor: grab; touch-action: none; }
+        .cube-stage { min-height: 298px; display: grid; place-items: center; overflow: hidden; perspective: 900px; cursor: grab; touch-action: none; user-select: none; }
         .cube-stage.is-dragging { cursor: grabbing; }
         .cube-orbit {
+            pointer-events: none;
             width: calc(var(--unit) * 3);
             height: calc(var(--unit) * 3);
             position: relative;

@@ -2652,12 +2652,14 @@
         updateCubeView();
     });
     function finishCubeViewDrag(event) {
-        if (!activePointer || event.pointerId !== activePointer.id) return;
+        if (!activePointer || (event.type !== "blur" && event.pointerId !== activePointer.id)) return;
         activePointer = null;
         cubeStage.classList.remove("is-dragging");
     }
-    cubeStage.addEventListener("pointerup", finishCubeViewDrag);
-    cubeStage.addEventListener("pointercancel", finishCubeViewDrag);
+    window.addEventListener("pointerup", finishCubeViewDrag);
+    window.addEventListener("pointercancel", finishCubeViewDrag);
+    window.addEventListener("blur", finishCubeViewDrag);
+    cubeStage.addEventListener("lostpointercapture", finishCubeViewDrag);
     document.getElementById("play-algorithm").addEventListener("click", () => {
         if (selectedCase && !pendingCase) {
             isPlayingAlgorithm = true;
