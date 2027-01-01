@@ -591,7 +591,6 @@
         .workspace.tutorial-mode .case-detail { display: none; }
         .workspace.tutorial-mode .cube-panel { border-left: 0; }
         .workspace.tutorial-mode .cube-view-reference { display: none; }
-        footer { padding: 17px 0 28px; border-top: 1px solid var(--line); color: #777b75; font-size: 11px; text-align: center; }
 
         @media (max-width: 800px) {
             .workspace { grid-template-columns: 1fr; }
