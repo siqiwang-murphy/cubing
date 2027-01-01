@@ -1,6 +1,29 @@
 const assert = require("node:assert/strict");
 const { cases, faces, cloneCubeState, getPreparedCase, applyMoveToStateCopy,
-    createSolvedCubeState, getYellowFacePreviewState, colorAtFacelet } = require("./load-trainer.cjs")();
+    createSolvedCubeState, getYellowFacePreviewState, getAlgorithmViewAlignment, colorAtFacelet } = require("./load-trainer.cjs")();
+
+// Apply the camera's CSS rotations right to left in screen coordinates (Y down).
+for (const tilt of ["", "x", "x2", "x'", "z", "z'"]) {
+    for (const spin of ["", "y", "y2", "y'"]) {
+        const state = createSolvedCubeState();
+        for (const move of [spin, tilt].filter(Boolean)) applyMoveToStateCopy(state, move);
+        const before = JSON.stringify(state);
+        const view = getAlgorithmViewAlignment(state);
+        function displayedCenter(color) {
+            const center = state.find(piece => Object.keys(piece.stickers).length === 1 &&
+                Object.values(piece.stickers).includes(color));
+            let { x, y, z } = center;
+            y = -y;
+            for (let i = 0; i < (view.z + 360) % 360; i += 90) [x, y] = [-y, x];
+            for (let i = 0; i < (view.x + 360) % 360; i += 90) [y, z] = [-z, y];
+            for (let i = 0; i < (view.yaw + 360) % 360; i += 90) [x, z] = [z, -x];
+            return [x, y, z].join(",");
+        }
+        assert.equal(displayedCenter(faces.U.color), "0,-1,0", spin + tilt);
+        assert.equal(displayedCenter(faces.F.color), "0,0,1", spin + tilt);
+        assert.equal(JSON.stringify(state), before, "View reset must not change the moves");
+    }
+}
 
 // Every possible yellow-center face must produce a yellow-centered diagram,
 // without rotating the cube used by algorithm playback.

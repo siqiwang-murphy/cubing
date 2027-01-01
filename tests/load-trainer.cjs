@@ -24,7 +24,7 @@ module.exports = function loadTrainer(storage = new Map()) {
             createSolvedCubeState, getYellowFacePreviewState, colorAtFacelet, inverseAlgorithm,
             getNextWhiteCornerInsertion, getNextMiddleInsertion, getPreferredSolutionIndex,
             rememberAlgorithmSelection, saveAlgorithmLearningState, getAlgorithmLearningKey,
-            getCasePreviewState,
+            getCasePreviewState, getAlgorithmViewAlignment,
             switchUser(id) { accountProgressUserId = id; },
             solveStage(state, index) {
                 cubies = state;
