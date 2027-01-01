@@ -1,26 +1,7 @@
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
-const vm = require("node:vm");
+const { cases, faces, cloneCubeState, getPreparedCase, applyMoveToStateCopy,
+    createSolvedCubeState, getYellowFacePreviewState, colorAtFacelet } = require("./load-trainer.cjs")();
 
-const root = path.resolve(__dirname, "..");
-const source = fs.readFileSync(path.join(root, "script.js"), "utf8");
-const marker = '    document.querySelectorAll(".case-tab").forEach(tab => {';
-const end = source.lastIndexOf(marker);
-assert.ok(end > 0);
-const context = vm.createContext({
-    window: { localStorage: { getItem: () => null } },
-    document: { getElementById: () => ({}), querySelector: () => ({}) },
-    console
-});
-vm.runInContext(fs.readFileSync(path.join(root, "algorithm-variants.js"), "utf8"), context);
-vm.runInContext(fs.readFileSync(path.join(root, "zb-algorithms.js"), "utf8"), context);
-vm.runInContext(source.slice(0, end) + `
-    globalThis.api = { cases, faces, cloneCubeState, getPreparedCase, applyMoveToStateCopy,
-        createSolvedCubeState, getYellowFacePreviewState, colorAtFacelet };
-})();`, context);
-const { cases, faces, cloneCubeState, getPreparedCase, applyMoveToStateCopy } = context.api;
-const { createSolvedCubeState, getYellowFacePreviewState, colorAtFacelet } = context.api;
 // Every possible yellow-center face must produce a yellow-centered diagram,
 // without rotating the cube used by algorithm playback.
 for (const rotation of [null, "x", "x2", "x'", "z", "z'"]) {

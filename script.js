@@ -277,9 +277,9 @@
         }
     ];
     const algorithmLearningStates = [
-        { id: "not-seen", label: "Not started", className: "not-seen" },
-        { id: "learning", label: "Learning", className: "learning" },
-        { id: "known", label: "Know it", className: "known" }
+        { id: "not-seen", label: "Not started" },
+        { id: "learning", label: "Learning" },
+        { id: "known", label: "Know it" }
     ];
     let algorithmLearningStatuses = {};
     let algorithmLearningStorageMessage = "";
@@ -792,29 +792,30 @@
         renderAccountProgressMessage();
     }
 
+    function turnLabel(solution) {
+        const count = solution.moves.trim().split(/\s+/).length;
+        return `${count} ${count === 1 ? "turn" : "turns"}`;
+    }
+
     function renderAlgorithmLearningStatuses(caseItem, selectedSolutionIndex) {
         const container = document.getElementById("algorithm-status-list");
         container.replaceChildren();
         const solution = caseItem.solutions[selectedSolutionIndex];
         const learningState = getAlgorithmLearningState(caseItem, selectedSolutionIndex);
-        const turnCount = solution.moves.trim().split(/\s+/).length;
-        const optionLabel = caseItem.solutions.length > 1
-            ? `Option ${selectedSolutionIndex + 1} · ${turnCount} ${turnCount === 1 ? "turn" : "turns"}`
-            : `${turnCount} ${turnCount === 1 ? "turn" : "turns"}`;
+        const prefix = caseItem.solutions.length > 1 ? `Option ${selectedSolutionIndex + 1} · ` : "";
+        const optionLabel = prefix + turnLabel(solution);
         const button = document.createElement("button");
         button.type = "button";
-        button.className = `algorithm-status-button ${learningState.className}`;
+        button.className = `algorithm-status-button ${learningState.id}`;
         button.textContent = `${learningState.label} · ${optionLabel}`;
         button.setAttribute("aria-label", `${optionLabel}. Status: ${learningState.label}. Click to change status.`);
-        button.setAttribute("aria-current", "true");
-        button.dataset.solutionIndex = String(selectedSolutionIndex);
         button.addEventListener("click", () => {
             const currentIndex = algorithmLearningStates.findIndex(state => state.id === learningState.id);
             const nextState = algorithmLearningStates[(currentIndex + 1) % algorithmLearningStates.length];
             saveAlgorithmLearningState(caseItem, selectedSolutionIndex, nextState.id);
             renderAlgorithmLearningStatuses(caseItem, selectedSolutionIndex);
             renderCaseGrid();
-            container.querySelector(`[data-solution-index="${selectedSolutionIndex}"]`).focus();
+            container.firstElementChild.focus();
         });
         container.appendChild(button);
         renderAccountProgressMessage();
@@ -843,6 +844,8 @@
     }
 
     function getSetupAlgorithm(sequence) {
+        // Outer face turns never change center orientation.
+        if (!/[udrlfbMESxyz]/.test(sequence)) return sequence;
         const centers = createSolvedCubeState().filter(cubie => Object.keys(cubie.stickers).length === 1);
         sequence.split(/\s+/).forEach(token => {
             const move = parseMove(token);
@@ -868,43 +871,26 @@
         throw new Error("Could not prepare the algorithm's center orientation.");
     }
 
+    const diagramViews = {
+        CROSS: ["cross", "bottom view", "Front at top · white edges and centers"],
+        F2L: ["f2l", "three-face view", "Pair recognition"],
+        ZBLS: ["f2l", "three-face view", "Pair + edges"],
+        OLL: ["oll", "top + sides", "Yellow pattern"],
+        PLL: ["pll", "yellow face + sides", "Piece permutation"],
+        ZBLL: ["pll", "yellow face + sides", "Last layer"]
+    };
+
     function renderCubeViews() {
-        const category = selectedCase ? selectedCase.category : "OLL";
-        const isPll = category === "PLL";
-        const caseItem = selectedCase || { category: "OLL" };
+        const { category } = selectedCase;
+        const [style, view, subtitle] = diagramViews[category];
+        const title = `${category} · ${view}`;
         const diagram = document.getElementById("case-pattern-diagram");
-        if (category === "CROSS") {
-            diagram.className = "case-pattern-diagram cross";
-            diagram.setAttribute("aria-label", "White cross viewed from below, front side at the top of the diagram");
-            document.getElementById("case-view-title").textContent = "Cross · bottom view";
-            document.getElementById("case-view-subtitle").textContent = "Front at top · white edges and centers";
-            diagram.replaceChildren(createCrossPreview(cubies));
-            return;
-        }
-        if (category === "F2L" || category === "ZBLS") {
-            diagram.className = "case-pattern-diagram f2l";
-            diagram.setAttribute("aria-label", `${category} cube showing the top, front and right sticker colors`);
-            document.getElementById("case-view-title").textContent = `${category} · three-face view`;
-            document.getElementById("case-view-subtitle").textContent = category === "ZBLS" ? "Pair + edges" : "Pair recognition";
-            diagram.replaceChildren(createF2lPreview(cubies));
-            return;
-        }
-        if (category === "ZBLL") {
-            diagram.className = "case-pattern-diagram pll";
-            diagram.setAttribute("aria-label", "Yellow center with corner orientation and adjacent side colors");
-            document.getElementById("case-view-title").textContent = "ZBLL · yellow face + sides";
-            document.getElementById("case-view-subtitle").textContent = "Last layer";
-            diagram.replaceChildren(createCasePatternGrid(caseItem, cubies));
-            return;
-        }
-        diagram.className = `case-pattern-diagram ${isPll ? "pll" : "oll"}`;
-        diagram.setAttribute("aria-label", isPll
-            ? "PLL view looking at the yellow center, with adjacent side colors and piece permutation arrows"
-            : "Top-down OLL view showing the yellow sticker pattern and side colors");
-        document.getElementById("case-view-title").textContent = isPll ? "PLL · yellow face + sides" : "OLL · top + sides";
-        document.getElementById("case-view-subtitle").textContent = isPll ? "Piece permutation" : "Yellow pattern";
-        diagram.replaceChildren(createCasePatternGrid(caseItem, cubies));
-        if (isPll) diagram.appendChild(createPermutationArrowOverlay());
+        diagram.className = `case-pattern-diagram ${style}`;
+        diagram.setAttribute("aria-label", `${title}: ${subtitle}`);
+        document.getElementById("case-view-title").textContent = title;
+        document.getElementById("case-view-subtitle").textContent = subtitle;
+        diagram.replaceChildren(createCasePatternGrid(selectedCase, cubies));
+        if (category === "PLL") diagram.appendChild(createPermutationArrowOverlay());
     }
 
     function renderCaseTitlePreview(caseItem, state) {
@@ -975,17 +961,9 @@
     }
 
     function getYellowCenterFace(state) {
-        const yellowCenter = state.find(cubie =>
-            Object.keys(cubie.stickers).length === 1 &&
-            Object.values(cubie.stickers).includes(faces.U.color)
-        );
-        if (!yellowCenter) throw new Error("Could not find the yellow center while orienting a PLL case.");
-
-        const yellowFace = Object.keys(yellowCenter.stickers).find(face => yellowCenter.stickers[face] === faces.U.color);
-        if (!["U", "D", "R", "L", "F", "B"].includes(yellowFace)) {
-            throw new Error("Could not determine the yellow center's face while orienting a PLL case.");
-        }
-        return yellowFace;
+        const face = Object.keys(faces).find(side => colorAtFacelet(state, side, 1, 1) === faces.U.color);
+        if (!face) throw new Error("Could not find the yellow center.");
+        return face;
     }
 
     function getYellowTopViewAlignment(state) {
@@ -1001,9 +979,10 @@
     }
 
     function getYellowFacePreviewState(state) {
+        const rotation = { D: "x2", R: "z'", L: "z", F: "x", B: "x'" }[getYellowCenterFace(state)];
+        if (!rotation) return state;
         const preview = cloneCubeState(state);
-        const rotation = { U: null, D: "x2", R: "z'", L: "z", F: "x", B: "x'" }[getYellowCenterFace(state)];
-        if (rotation) applyMoveToStateCopy(preview, rotation);
+        applyMoveToStateCopy(preview, rotation);
         return preview;
     }
 
@@ -1150,11 +1129,8 @@
         const algorithmChoice = document.getElementById("algorithm-choice");
         algorithmChoice.replaceChildren();
         caseItem.solutions.forEach((solution, index) => {
-            const option = document.createElement("option");
-            option.value = String(index);
-            const turnCount = solution.moves.trim().split(/\s+/).length;
-            option.textContent = `${turnCount} ${turnCount === 1 ? "turn" : "turns"} · option ${index + 1}${solution.isCustom ? " · Custom" : ""}`;
-            algorithmChoice.appendChild(option);
+            const label = `${turnLabel(solution)} · option ${index + 1}${solution.isCustom ? " · Custom" : ""}`;
+            algorithmChoice.add(new Option(label, String(index)));
         });
         algorithmChoice.value = String(solutionIndex);
         renderAlgorithmLearningStatuses(caseItem, solutionIndex);
@@ -1167,9 +1143,8 @@
         document.getElementById("custom-algorithm-status").textContent = customSolution
             ? "A custom algorithm is available in this case's solution list."
             : "Enter moves such as R, R', R2, M2', U2', r, or x.";
-        document.querySelectorAll(".case-card").forEach(card => {
-            card.setAttribute("aria-pressed", String(card.dataset.caseId === caseItem.id));
-        });
+        caseGrid.querySelector(".is-selected")?.classList.remove("is-selected");
+        caseGrid.querySelector(`[data-case-id="${caseItem.id}"]`)?.classList.add("is-selected");
     }
 
     function applyCustomAlgorithm() {
@@ -1246,8 +1221,7 @@
         const currentIndex = categoryCases.findIndex(item => item.id === currentCase.id);
         if (currentIndex < 0 || categoryCases.length === 0) return;
         const nextIndex = (currentIndex + direction + categoryCases.length) % categoryCases.length;
-        document.getElementById("case-search").value = "";
-        renderCaseGrid();
+        if (caseSearch.value) resetCaseSearch();
         loadCase(categoryCases[nextIndex]);
     }
 
@@ -1311,7 +1285,7 @@
         }
         pendingCase = null;
         selectedCase = caseItem;
-        document.getElementById("cube-workspace").classList.toggle("cross-mode", caseItem.category === "CROSS");
+        workspace.classList.toggle("cross-mode", caseItem.category === "CROSS");
         selectedAlgorithmIndex = solutionIndex;
         const { state, setupAlgorithm } = getPreparedCase(caseItem, solutionIndex);
         makeCube(cloneCubeState(state));
@@ -1378,21 +1352,21 @@
             `${tutorialMoveIndex} / ${tutorialMoveTokens.length} moves`;
     }
 
+    function turnsInProgress() {
+        if (!busy && !moveQueue.length) return false;
+        cubeStatus.textContent = "Wait for the current turns to finish.";
+        return true;
+    }
+
     function stepTutorialMove(direction) {
-        if (!tutorialMode) return;
-        if (busy || moveQueue.length > 0) {
-            cubeStatus.textContent = "Wait for the current turns to finish.";
-            return;
-        }
+        if (!tutorialMode || turnsInProgress()) return;
         let moveToken;
         if (direction > 0) {
             if (tutorialMoveIndex >= tutorialMoveTokens.length) {
                 cubeStatus.textContent = "There are no more moves in this step.";
                 return;
             }
-            const token = tutorialMoveTokens[tutorialMoveIndex];
-            moveToken = token;
-            tutorialMoveIndex++;
+            moveToken = tutorialMoveTokens[tutorialMoveIndex++];
             isPlayingBeginnerStage = tutorialMoveIndex === tutorialMoveTokens.length;
             isPlayingTutorialPlayback = false;
             preserveCompletedTutorialMoves = isPlayingBeginnerStage;
@@ -1401,9 +1375,7 @@
                 cubeStatus.textContent = "There are no earlier moves in this step.";
                 return;
             }
-            const token = tutorialMoveTokens[tutorialMoveIndex - 1];
-            moveToken = inverseAlgorithm(token)[0];
-            tutorialMoveIndex--;
+            moveToken = inverseAlgorithm(tutorialMoveTokens[--tutorialMoveIndex])[0];
             isPlayingBeginnerStage = false;
             isPlayingTutorialPlayback = false;
             preserveCompletedTutorialMoves = false;
@@ -2162,14 +2134,13 @@
         return { colors, placedCount: edges.length - unsolved.length, moves: moves.join(" "), highlights };
     }
 
-    function getBeginnerDemoAlgorithm(step) {
-        if (step.id === "middle-layer") return getNextMiddleInsertion(cubies)?.moves || "";
-        if (step.id === "daisy") return getDaisySolution(cubies);
-        if (step.id === "white-cross") return getWhiteCrossDemoPlan(cubies).moves;
-        if (step.id === "white-corners") return getNextWhiteCornerInsertion(cubies)?.moves || "";
-        const solution = getPatternSolution(cubies, step.id);
-        if (step.id !== "yellow-corner-orientation" || !solution) return solution;
-        return `x2 ${solution} x2`;
+    function getBeginnerPlan(step) {
+        if (step.id === "middle-layer") return getNextMiddleInsertion(cubies);
+        if (step.id === "white-cross") return getWhiteCrossDemoPlan(cubies);
+        if (step.id === "white-corners") return getNextWhiteCornerInsertion(cubies);
+        if (step.id === "daisy") return { moves: getDaisySolution(cubies) };
+        const moves = getPatternSolution(cubies, step.id);
+        return { moves: step.id === "yellow-corner-orientation" && moves ? `x2 ${moves} x2` : moves };
     }
 
     function renderBeginnerStepList() {
@@ -2199,29 +2170,26 @@
     }
 
     function selectBeginnerStep(index) {
-        if (tutorialMode && (busy || moveQueue.length > 0)) {
-            cubeStatus.textContent = "Wait for the current turns to finish.";
-            return;
-        }
+        if (!tutorialMode || turnsInProgress()) return;
         if (!Number.isInteger(index) || index < 0 || index >= beginnerSteps.length) return;
         if (index > activeBeginnerStep + 1) {
             cubeStatus.textContent = "Complete one step at a time.";
             return;
         }
-        if (index > activeBeginnerStep && getBeginnerDemoAlgorithm(beginnerSteps[activeBeginnerStep])) {
+        if (index > activeBeginnerStep && getBeginnerPlan(beginnerSteps[activeBeginnerStep])?.moves) {
             cubeStatus.textContent = `Finish ${beginnerSteps[activeBeginnerStep].shortTitle} before moving on.`;
             return;
         }
         activeBeginnerStep = index;
         renderBeginnerStepList();
-        if (tutorialMode) loadBeginnerDemo();
+        loadBeginnerDemo();
     }
 
     function loadCornerPracticeDemo(plan) {
         const practice = document.getElementById("corner-practice");
-        practice.hidden = activeBeginnerStep !== beginnerSteps.findIndex(step => step.id === "white-corners");
-        if (cornerLoopTimer !== null) window.clearTimeout(cornerLoopTimer);
-        cornerLoopTimer = null;
+        practice.hidden = beginnerSteps[activeBeginnerStep].id !== "white-corners";
+        window.clearTimeout(cornerLoopTimer);
+        if (practice.hidden) return;
 
         const title = document.getElementById("corner-practice-title");
         const description = document.getElementById("corner-practice-description");
@@ -2244,8 +2212,8 @@
     }
 
     function startCornerLoop() {
-        const rightMoves = ["R", "U", "R'", "U'"];
-        const leftMoves = ["L'", "U'", "L", "U"];
+        const rightMoves = rightCornerInsert.split(" ");
+        const leftMoves = leftCornerInsert.split(" ");
         let moveIndex = 0;
         cornerMiniStates.right = createSolvedCubeState();
         cornerMiniStates.left = createSolvedCubeState();
@@ -2315,24 +2283,19 @@
     }
 
     function loadBeginnerDemo(preserveCompletedMoves = false) {
-        if (busy || moveQueue.length > 0) {
-            cubeStatus.textContent = "Wait for the current turns to finish.";
-            return;
-        }
+        if (turnsInProgress()) return;
         const step = beginnerSteps[activeBeginnerStep];
-        const whiteCrossPlan = step.id === "white-cross" ? getWhiteCrossDemoPlan(cubies) : null;
-        const cornerPlan = step.id === "white-corners" ? getNextWhiteCornerInsertion(cubies) : null;
-        const middlePlan = step.id === "middle-layer" ? getNextMiddleInsertion(cubies) : null;
-        const plan = whiteCrossPlan || cornerPlan || middlePlan;
+        const plan = getBeginnerPlan(step);
+        const middlePlan = step.id === "middle-layer" && plan;
         tutorialHighlightSegments = plan?.highlights || [];
-        const nextSequence = plan?.moves ?? getBeginnerDemoAlgorithm(step);
+        const nextSequence = plan?.moves || "";
         const keepMoves = preserveCompletedMoves && !nextSequence && tutorialMoveIndex === tutorialMoveTokens.length;
         if (!keepMoves) {
             tutorialMoveTokens = nextSequence.trim().split(/\s+/).filter(Boolean);
             tutorialMoveIndex = 0;
         }
         updateTutorialHighlights();
-        loadCornerPracticeDemo(cornerPlan);
+        loadCornerPracticeDemo(plan);
 
         document.getElementById("tutorial-demo-step").textContent =
             `STEP ${String(activeBeginnerStep + 1).padStart(2, "0")} / ${String(beginnerSteps.length).padStart(2, "0")}`;
@@ -2353,22 +2316,14 @@
     }
 
     function startBeginnerTutorial(newScramble) {
-        if (busy || moveQueue.length > 0) {
-            cubeStatus.textContent = "Wait for the current turns to finish.";
-            return;
-        }
+        if (turnsInProgress()) return;
         if (newScramble) beginnerDaisyScramble = createBeginnerScramble();
         activeBeginnerStep = 0;
         stopPlayback();
-        tutorialMoveTokens = [];
-        tutorialMoveIndex = 0;
         const state = createSolvedCubeState();
         beginnerDaisyScramble.forEach(token => applyMoveToStateCopy(state, token));
         makeCube(state);
-        casePermutationArrows = [];
-        viewRotation.x = defaultViewRotation.x;
-        viewRotation.y = defaultViewRotation.y;
-        viewRotation.z = 0;
+        Object.assign(viewRotation, defaultViewRotation, { z: 0 });
         viewAlignment = { x: 0, y: 0, z: 0 };
         updateCubeView();
         renderBeginnerStepList();
@@ -2395,7 +2350,6 @@
         stopPlayback();
         if (caseDialog.open) caseDialog.close();
         tutorialMode = true;
-        const workspace = document.getElementById("cube-workspace");
         document.getElementById("beginner-workspace").appendChild(workspace);
         workspace.classList.remove("cross-mode");
         workspace.classList.add("tutorial-mode");
@@ -2409,13 +2363,11 @@
         if (!tutorialMode) return;
         stopPlayback();
         tutorialMode = false;
-        const workspace = document.getElementById("cube-workspace");
         workspace.classList.remove("tutorial-mode");
         caseDialog.appendChild(workspace);
         document.getElementById("tutorial-cube-guide").hidden = true;
         document.getElementById("cube-title").textContent = "Case on the cube";
         workspace.setAttribute("aria-label", "Algorithm case and 3D cube");
-        if (selectedCase) loadCase(selectedCase, selectedAlgorithmIndex);
     }
 
     function recognitionFor(item, state) {
@@ -2433,16 +2385,25 @@
         return item.recognition;
     }
 
+    const workspace = document.getElementById("cube-workspace");
+    const caseSearch = document.getElementById("case-search");
     const groupSelect = document.getElementById("zb-group");
+
+    function resetCaseSearch() {
+        caseSearch.value = "";
+        renderCaseGrid();
+    }
+
     function getPracticeCases() {
         const group = groupSelect.value;
         return cases.filter(item => item.category === activeCategory && (!group || item.group === group));
     }
 
     function renderCaseGrid() {
-        const query = document.getElementById("case-search").value.trim().toLowerCase();
+        const query = caseSearch.value.trim().toLowerCase();
         caseGrid.dataset.category = activeCategory;
         const visibleCases = getPracticeCases().filter(caseItem => {
+            if (!query) return true;
             const solutionText = caseItem.solutions.map(solution => solution.moves).join(" ");
             const text = `${caseItem.name} ${caseItem.kicker} ${caseItem.group || ""} ${caseItem.description} ${solutionText}`.toLowerCase();
             return text.includes(query);
@@ -2487,15 +2448,13 @@
             pattern.textContent = recognitionFor(caseItem, previewState);
             const algorithm = document.createElement("code");
             algorithm.className = "case-card-alg";
-            const turnCount = caseItem.solutions[solutionIndex].moves.trim().split(/\s+/).length;
-            algorithm.textContent = caseItem.category === "CROSS"
-                ? caseItem.solutions[0].moves : `${turnCount} ${turnCount === 1 ? "turn" : "turns"}`;
+            algorithm.textContent = canTrackLearning ? turnLabel(caseItem.solutions[solutionIndex]) : caseItem.solutions[0].moves;
             const completion = document.createElement("span");
             completion.className = "case-card-completion";
             completion.textContent = learningStatus === "known" ? "Solved · Know one solution" : "Learning";
             completion.hidden = learningStatus === "not-seen";
             openButton.append(meta, titleRow);
-            if (caseItem.category !== "CROSS") openButton.appendChild(pattern);
+            if (canTrackLearning) openButton.appendChild(pattern);
             openButton.appendChild(algorithm);
             if (canTrackLearning) openButton.appendChild(completion);
             openButton.addEventListener("click", () => {
@@ -2551,18 +2510,17 @@
             ZBLS: ["Step 1 · ZB last slot", "Insert the fourth F2L pair while making the yellow cross."],
             ZBLL: ["Step 2 · ZB last layer", "Choose a corner pattern, then match the side colors."]
         };
-        document.getElementById("cfop-stage-title").textContent = stageCopy[category][0];
-        document.getElementById("cfop-stage-copy").textContent = stageCopy[category][1];
-        document.getElementById("cfop-stage-copy").hidden = !stageCopy[category][1];
+        const [title, description] = stageCopy[category];
+        document.getElementById("cfop-stage-title").textContent = title;
+        const copy = document.getElementById("cfop-stage-copy");
+        copy.textContent = description;
+        copy.hidden = !description;
         document.querySelectorAll(".case-tab").forEach(tab => {
             const isActive = tab.dataset.category === category;
             tab.hidden = tab.dataset.category.startsWith("ZB") !== isZb;
-            tab.classList.toggle("active", isActive);
             tab.setAttribute("aria-pressed", String(isActive));
         });
-        document.getElementById("case-search").value = "";
-        renderCaseGrid();
-        if (!isZb) loadCase(getPracticeCases()[0]);
+        resetCaseSearch();
     }
 
     document.querySelectorAll(".case-tab").forEach(tab => {
@@ -2571,10 +2529,7 @@
             window.location.hash = `${category.startsWith("zb") ? "zb" : "cfop"}/${category}`;
         });
     });
-    groupSelect.addEventListener("change", () => {
-        document.getElementById("case-search").value = "";
-        renderCaseGrid();
-    });
+    groupSelect.addEventListener("change", resetCaseSearch);
     function showPage() {
         const route = window.location.hash.slice(1).toLowerCase();
         const isBeginner = route === "beginner";
@@ -2628,7 +2583,7 @@
     updateTutorialDelayControl();
     document.getElementById("previous-case").addEventListener("click", () => navigateCase(-1));
     document.getElementById("next-case").addEventListener("click", () => navigateCase(1));
-    document.getElementById("case-search").addEventListener("input", renderCaseGrid);
+    caseSearch.addEventListener("input", renderCaseGrid);
     document.getElementById("close-case-dialog").addEventListener("click", () => caseDialog.close());
     document.getElementById("tutorial-previous").addEventListener("click", () => selectBeginnerStep(activeBeginnerStep - 1));
     document.getElementById("tutorial-next").addEventListener("click", () => selectBeginnerStep(activeBeginnerStep + 1));

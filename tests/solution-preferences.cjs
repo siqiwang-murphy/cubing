@@ -1,31 +1,7 @@
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
-const vm = require("node:vm");
-
-const root = path.resolve(__dirname, "..");
-const source = fs.readFileSync(path.join(root, "script.js"), "utf8");
-const end = source.lastIndexOf('    document.querySelectorAll(".case-tab").forEach(tab => {');
-assert.ok(end > 0);
+const loadTrainer = require("./load-trainer.cjs");
 const storage = new Map();
-function start() {
-    const context = vm.createContext({
-        window: { localStorage: {
-            getItem: key => storage.get(key) ?? null,
-            setItem: (key, value) => storage.set(key, value)
-        } },
-        document: { getElementById: () => ({}), querySelector: () => ({}) },
-        console
-    });
-    vm.runInContext(fs.readFileSync(path.join(root, "algorithm-variants.js"), "utf8"), context);
-    vm.runInContext(fs.readFileSync(path.join(root, "zb-algorithms.js"), "utf8"), context);
-    vm.runInContext(source.slice(0, end) + `
-        globalThis.api = { cases, getPreferredSolutionIndex, rememberAlgorithmSelection,
-            saveAlgorithmLearningState, getAlgorithmLearningKey, getCasePreviewState, getPreparedCase,
-            switchUser(id) { accountProgressUserId = id; } };
-    })();`, context);
-    return context.api;
-}
+const start = () => loadTrainer(storage);
 
 let api = start();
 let item = api.cases.find(item => item.category === "PLL");

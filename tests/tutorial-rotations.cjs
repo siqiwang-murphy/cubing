@@ -1,34 +1,5 @@
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
-const vm = require("node:vm");
-
-// Exercise the actual planners without installing a browser or exporting test
-// hooks from the application. Stop execution before DOM event registration.
-const root = path.resolve(__dirname, "..");
-const source = fs.readFileSync(path.join(root, "script.js"), "utf8");
-const marker = '    document.querySelectorAll(".case-tab").forEach(tab => {';
-assert.ok(source.includes(marker));
-const context = vm.createContext({
-    window: { localStorage: { getItem: () => null } },
-    document: { getElementById: () => ({}), querySelector: () => ({}) },
-    console
-});
-vm.runInContext(fs.readFileSync(path.join(root, "algorithm-variants.js"), "utf8"), context);
-vm.runInContext(fs.readFileSync(path.join(root, "zb-algorithms.js"), "utf8"), context);
-const eventRegistration = source.lastIndexOf(marker);
-vm.runInContext(source.slice(0, eventRegistration) + `
-    globalThis.planners = {
-        createSolvedCubeState, applyMoveToStateCopy, inverseAlgorithm,
-        getNextWhiteCornerInsertion, getNextMiddleInsertion, faces,
-        solveStage(state, index) {
-            cubies = state;
-            return getBeginnerDemoAlgorithm(beginnerSteps[index]);
-        }
-    };
-    return;
-` + source.slice(eventRegistration), context);
-const api = context.planners;
+const api = require("./load-trainer.cjs")();
 const apply = (state, sequence) => sequence.trim().split(/\s+/).filter(Boolean)
     .forEach(token => api.applyMoveToStateCopy(state, token));
 const solved = (piece, state) => Object.entries(piece.stickers).every(([face, color]) =>

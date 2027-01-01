@@ -87,7 +87,6 @@
         showMessage(message, "", "");
         modeButtons.forEach(button => {
             const isActive = button.dataset.accountMode === mode;
-            button.classList.toggle("is-active", isActive);
             button.setAttribute("aria-pressed", String(isActive));
         });
     }

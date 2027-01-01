@@ -26,20 +26,18 @@
     <main>
         <section id="home" aria-labelledby="home-title">
             <div class="home-hero">
-                <div class="home-copy">
-                    <h1 id="home-title">Every solve starts with<br><span>one turn.</span></h1>
-                    <p class="intro-copy">Watch each turn in 3D and follow along with your cube. Take it slow for your first solve, then build speed as the moves become second nature.</p>
-                    <div class="home-actions">
-                        <a class="button" href="#cfop">Explore CFOP <span aria-hidden="true">↗</span></a>
-                        <a class="button" href="#zb">Explore ZB <span aria-hidden="true">↗</span></a>
-                        <a class="button secondary" href="#beginner">Solve your first cube</a>
-                    </div>
-                    <div class="home-facts">
-                        <span><strong>119</strong> CFOP cases</span>
-                        <span><strong>774</strong> ZB cases</span>
-                        <span><strong>3D</strong> step-by-step playback</span>
-                        <span><strong>Your pace.</strong> Your progress.</span>
-                    </div>
+                <h1 id="home-title">Every solve starts with<br><span>one turn.</span></h1>
+                <p class="intro-copy">Watch each turn in 3D and follow along with your cube. Take it slow for your first solve, then build speed as the moves become second nature.</p>
+                <div class="home-actions">
+                    <a class="button" href="#cfop">Explore CFOP <span aria-hidden="true">↗</span></a>
+                    <a class="button" href="#zb">Explore ZB <span aria-hidden="true">↗</span></a>
+                    <a class="button secondary" href="#beginner">Solve your first cube</a>
+                </div>
+                <div class="home-facts">
+                    <span><strong>119</strong> CFOP cases</span>
+                    <span><strong>774</strong> ZB cases</span>
+                    <span><strong>3D</strong> step-by-step playback</span>
+                    <span><strong>Your pace.</strong> Your progress.</span>
                 </div>
             </div>
             <div class="home-path-heading"><p class="eyebrow">CFOP</p><span>One method. Four steps to master.</span></div>
@@ -47,7 +45,7 @@
                 <a class="home-path cross-path" href="#cfop/cross"><span class="path-number">STEP 1</span><div><h2>Cross</h2><span class="path-arrow" aria-hidden="true">↗</span></div><p>Build the cross directly on white. Match every edge to its side center.</p><span class="path-footer">White cross <strong>Start here</strong></span></a>
                 <a class="home-path f2l-path" href="#cfop/f2l"><span class="path-number">STEP 2</span><div><h2>F2L</h2><span class="path-arrow" aria-hidden="true">↗</span></div><p>Find the pair. Connect the pieces. Solve your first two layers together.</p><span class="path-footer">First two layers <strong>41 cases</strong></span></a>
                 <a class="home-path oll-path" href="#cfop/oll"><span class="path-number">STEP 3</span><div><h2>OLL</h2><span class="path-arrow" aria-hidden="true">↗</span></div><p>Recognize the pattern and turn the entire top face yellow.</p><span class="path-footer">Orient last layer <strong>57 cases</strong></span></a>
-                <a class="home-path pll-path" href="#cfop/pll"><span class="path-number">STEP 4</span><div><h2>PLL</h2><span class="path-arrow" aria-hidden="true">↗</span></div><p>Permute the last layer in one step.</p><span class="path-footer">Permute last layer <strong>21 cases</strong></span></a>
+                <a class="home-path pll-path" href="#cfop/pll"><span class="path-number">STEP 4</span><div><h2>PLL</h2><span class="path-arrow" aria-hidden="true">↗</span></div><p>Permute the last layer and solve the cube with one algorithm.</p><span class="path-footer">Permute last layer <strong>21 cases</strong></span></a>
             </div>
             <div class="home-path-heading"><p class="eyebrow">ZB</p><span>Start with a cross and three F2L pairs.</span></div>
             <div class="home-paths zb-paths">
@@ -235,7 +233,7 @@
             <div class="account-setup" id="account-setup" role="status" hidden></div>
             <div class="account-form-panel" id="account-form-panel" hidden>
                 <div class="account-mode-buttons" role="group" aria-label="Account action">
-                    <button class="button secondary account-mode-button is-active" data-account-mode="signup" type="button" aria-pressed="true">Create account</button>
+                    <button class="button secondary account-mode-button" data-account-mode="signup" type="button" aria-pressed="true">Create account</button>
                     <button class="button secondary account-mode-button" data-account-mode="signin" type="button" aria-pressed="false">Sign in</button>
                 </div>
                 <form class="account-form" id="account-form">
@@ -264,7 +262,7 @@
             </div>
         </dialog>
 
-        <section class="case-library cfop-section" id="case-library" aria-labelledby="case-library-title" hidden>
+        <section class="cfop-section" id="case-library" aria-labelledby="case-library-title" hidden>
             <div class="section-heading">
                 <div><p class="eyebrow">Your next level</p><h1 id="case-library-title">The CFOP method.</h1></div>
                 <p id="method-intro">Cross. First two layers. Orient. Permute. Build a solid cross, then explore each stage below, one case at a time.</p>
@@ -272,7 +270,7 @@
             </div>
             <div class="library-tools">
                 <div class="case-tabs" role="group" aria-label="Algorithm category">
-                    <button class="case-tab active" type="button" data-category="CROSS" aria-pressed="true">Cross <span>Step 1</span></button>
+                    <button class="case-tab" type="button" data-category="CROSS" aria-pressed="true">Cross <span>Step 1</span></button>
                     <button class="case-tab" type="button" data-category="F2L" aria-pressed="false">F2L <span>Step 2 · 41 cases</span></button>
                     <button class="case-tab" type="button" data-category="OLL" aria-pressed="false">OLL <span>Step 3 · 57 cases</span></button>
                     <button class="case-tab" type="button" data-category="PLL" aria-pressed="false">PLL <span>Step 4 · 21 cases</span></button>
